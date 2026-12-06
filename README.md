@@ -5,12 +5,15 @@ Code-first filmmaking: deterministic 3D previsualization followed by optional ge
 **Current direction (December 2026):** open video models on rented GPUs, driven by exact control passes (mask, depth, 3D pose) rendered from the code-authored scene. See [open-model research](docs/OPEN_MODELS.md) and the [results log](docs/RESULTS_LOG.md). Quick start:
 
 ```sh
+yarn dev                              # shot-list previs player (shots/*.json), see docs/SHOT_LISTS.md
+yarn shots:compile shots/golden-hour-v1.json   # passes + chunks + previs.mp4 + GPU session plan
+yarn comfy:batch PATH/session.json --server URL  # run a whole session plan on a ComfyUI pod
+yarn shots:assemble shots/golden-hour-v1.json  # join chunks and shots into final.mp4
 yarn export:passes                    # rgb/mask/depth/SCAIL pose passes, 832x480, 16 fps, 81 frames
 yarn export:passes --camera orbit     # same, with a 30-degree eased orbit
 yarn export:passes --framing medium   # waist-up camera on the same performance (larger face)
 yarn export:passes --animation animations/cmu/14_06.bvh --animation-start 1   # CMU mocap clip, see docs/MOTION_LIBRARY.md
-yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --upload 1.inputs.file=... # run a workflow on a ComfyUI pod
-yarn comfy:run --server URL --workflow workflows/X.api.json ...   # run on a ComfyUI pod
+yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --upload 1.inputs.file=... # run one workflow on a ComfyUI pod
 ```
 
 The Kling/Fal experiment sections below are historical and remain reproducible.
@@ -24,7 +27,7 @@ yarn install --frozen-lockfile
 yarn dev
 ```
 
-Open the localhost URL printed by Vite. Play/pause, scrub individual frames, restart, change tempo (40–240 BPM), or choose fixed wide / gentle orbit. The default is 1280×720, 30 FPS, five seconds at an illustrative 126 BPM. The original eight-beat phrase loops; five seconds includes 10.5 beats.
+Open the localhost URL printed by Vite: the shot-list previs plays the production in `shots/` with the textured character and motion capture, exactly as the GPU passes will see it. The original milestone-1 step-touch proxy below is at `/steptouch.html`: play/pause, scrub individual frames, restart, change tempo (40–240 BPM), or choose fixed wide / gentle orbit. The default is 1280×720, 30 FPS, five seconds at an illustrative 126 BPM. The original eight-beat phrase loops; five seconds includes 10.5 beats.
 
 ## Export and validation
 

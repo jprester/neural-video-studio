@@ -1,0 +1,57 @@
+# Shot lists: from previs to a finished cut
+
+A production is one JSON file in `shots/`: a performer, a scene, and an ordered list of shots. Three commands turn it into video, and `yarn dev` previews it before any GPU time is spent.
+
+```sh
+yarn dev                                        # previs player: scrub the whole routine
+yarn shots:compile shots/golden-hour-v1.json    # passes, chunks, previs.mp4, GPU session plan
+yarn comfy:batch ../../videos/neural-video-studio/productions/golden-hour-v1/session.json --server URL
+yarn shots:assemble shots/golden-hour-v1.json   # final.mp4 + final-vs-previs.mp4
+```
+
+The previs and the export share `src/timeline/shotList.ts`, so a frame in the app is pixel-identical to the frame sent to the GPU (checked on golden-hour-v1, shot 1, frame 40).
+
+## Format
+
+```jsonc
+{
+  "title": "Golden Hour Aerobics · routine v1",
+  "fps": 16, "width": 832, "height": 480,            // multiples of 32; 1280×704 for 720p
+  "character": "models/mixamo/jeniffer.fbx",           // under the asset root
+  "performer": {
+    "description": "A young woman with …",             // start of every prompt
+    "reference": { "front": "…/blonde_front.png",      // under the media root;
+                   "side": "…", "back": "…", "closeup": "…" }  // front only, or all four
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "shots": [
+    { "id": "s01-jacks", "motion": "animations/cmu/14_06.bvh", "start": 1, "duration": 5,
+      "action": "does energetic jumping jacks" },
+    { "id": "s02-salsa-medium", "motion": "animations/cmu/60_01.bvh", "start": 9, "duration": 5,
+      "framing": "medium", "inPlace": true, "camera": "orbit", "orbitDegrees": 40,
+      "action": "dances salsa with loose hips" }
+  ]
+}
+```
+
+Per shot: `motion` (a CMU `.bvh` or Mixamo FBX), `start` (seconds into the clip; see [MOTION_LIBRARY.md](MOTION_LIBRARY.md) for good windows), `duration` (seconds in the edit), `framing` (`full` or `medium`), `camera` (`static` or `orbit` with `orbitDegrees`), `inPlace`, `action` (prompt text), and an optional `seed`.
+
+The prompt is `description, action, framing phrase, scene` plus a fixed quality sentence, shown per shot in the app.
+
+## What the compiler does
+
+- **Passes:** for each shot it exports RGB, mask and depth. A shot whose settings haven't changed reuses its passes, so editing one shot re-renders only that shot.
+- **Chunks:** a shot renders 81 + 76k frames, the smallest number that covers its duration. It is cut into 81-frame chunks that overlap by 5 frames.
+- **Previs:** `previs.mp4` is every shot trimmed to its duration and joined, with no GPU involved.
+- **Session plan:** `session.json` gives each shot's first chunk SCAIL-2 animate and each later chunk SCAIL-2 extend, which uploads the previous chunk's output. A 4-view reference switches to the multiview workflows. `comfy:batch` resolves the chaining at run time.
+- **Assembly:** joins each shot's chunks, dropping the 5 repeated frames, trims to the cut and concatenates the shots. It also stacks the previs above the result for comparison.
+
+Everything goes to `../../videos/neural-video-studio/productions/<name>/`.
+
+## Not yet
+
+- Cuts are hard cuts.
+- There is no music track or beat alignment.
+- A shot has one performer.
+- Each shot starts from the reference image, so wardrobe and lighting continuity across shots rests on the reference and prompt.

@@ -1,0 +1,149 @@
+// Compile a production shot list into everything a GPU session needs:
+// control passes per shot (reused when a shot is unchanged), Wan-sized chunks
+// of the driving and mask videos, a previs cut of the whole routine, and a
+// comfy:batch session plan (chunk 1 animates, later chunks extend from the
+// previous chunk's output).
+//
+// yarn shots:compile shots/golden-hour-v1.json [--gpu-price 2.69]
+//
+// Output: ../../videos/neural-video-studio/productions/<name>/
+import path from "node:path";
+import { existsSync } from "node:fs";
+import { mkdir, readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import {
+  CHUNK_FRAMES,
+  chunks,
+  cutFrames,
+  estimateGpu,
+  multiView,
+  promptFor,
+  shotExportArgs,
+  validateProduction,
+  type Production,
+} from "../src/timeline/shotList";
+import { ffmpeg, probe, writeJson } from "./lib/media";
+
+const [file, ...rest] = process.argv.slice(2);
+if (!file) throw new Error("usage: shots:compile shots/NAME.json [--gpu-price N]");
+const priceIndex = rest.indexOf("--gpu-price");
+const gpuPrice = priceIndex >= 0 ? Number(rest[priceIndex + 1]) : 2.69;
+const production = validateProduction(JSON.parse(await readFile(file, "utf8")) as Production);
+const name = path.basename(file, ".json");
+const mediaRoot = path.resolve(process.env.MEDIA_ROOT || "../../videos/neural-video-studio");
+const out = path.join(mediaRoot, "productions", name);
+await mkdir(path.join(out, "chunks"), { recursive: true });
+
+for (const view of Object.values(production.performer.reference))
+  if (!existsSync(path.join(mediaRoot, view))) throw new Error(`Missing reference ${view}`);
+
+const manifestPath = path.join(out, "compile.json");
+const previous = existsSync(manifestPath)
+  ? (JSON.parse(await readFile(manifestPath, "utf8")) as {
+      shots: Array<{ id: string; key: string; passes: string }>;
+    })
+  : { shots: [] };
+
+interface CompiledChunk { index: number; start: number; rgb: string; mask: string }
+const shots: Array<{ id: string; key: string; passes: string; chunks: CompiledChunk[] }> = [];
+for (const shot of production.shots) {
+  const args = shotExportArgs(production, shot);
+  const key = JSON.stringify(args);
+  const cached = previous.shots.find((s) => s.id === shot.id && s.key === key);
+  let passes: string;
+  if (cached && existsSync(path.join(cached.passes, "scail", "driving.mp4"))) {
+    passes = cached.passes;
+    console.log(`${shot.id}: unchanged, reusing passes`);
+  } else {
+    console.log(`${shot.id}: exporting passes`);
+    const r = spawnSync(
+      "yarn",
+      ["-s", "tsx", "scripts/export-passes.ts", ...args, "--passes", "rgb,mask,depth",
+        "--label", `${name}-${shot.id}`, "--output", path.join(out, "passes")],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+    );
+    if (r.status !== 0) throw new Error(`${shot.id}: export failed\n${r.stdout}`);
+    passes = r.stdout.trim().split("\n").pop()!;
+  }
+  const shotChunks: CompiledChunk[] = [];
+  for (const chunk of chunks(shot, production.fps)) {
+    const files: Record<"rgb" | "mask", string> = { rgb: "", mask: "" };
+    for (const [kind, source] of [["rgb", "driving.mp4"], ["mask", "driving_mask_e2e.mp4"]] as const) {
+      const target = path.join(out, "chunks", `${shot.id}-c${chunk.index + 1}-${kind}.mp4`);
+      ffmpeg([
+        "-y", "-i", path.join(passes, "scail", source),
+        "-vf", `trim=start_frame=${chunk.start}:end_frame=${chunk.start + CHUNK_FRAMES},setpts=PTS-STARTPTS`,
+        "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", target,
+      ]);
+      if (probe(target).frames !== CHUNK_FRAMES) throw new Error(`${target}: wrong frame count`);
+      files[kind] = target;
+    }
+    shotChunks.push({ ...chunk, ...files });
+  }
+  shots.push({ id: shot.id, key, passes, chunks: shotChunks });
+}
+
+// Previs: every shot's RGB render trimmed to its cut length, back to back.
+const previs = path.join(out, "previs.mp4");
+ffmpeg([
+  "-y",
+  ...shots.flatMap((s) => ["-i", path.join(s.passes, "rgb", "rgb.mp4")]),
+  "-filter_complex",
+  production.shots
+    .map((shot, i) => `[${i}]trim=end_frame=${cutFrames(shot, production.fps)},setpts=PTS-STARTPTS[v${i}]`)
+    .join(";") +
+    `;${production.shots.map((_, i) => `[v${i}]`).join("")}concat=n=${shots.length}:v=1:a=0`,
+  "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", previs,
+]);
+
+// GPU session plan for comfy:batch.
+const mv = multiView(production);
+const ref = production.performer.reference;
+const references: Record<string, string> = { "5.inputs.image": path.join(mediaRoot, ref.front) };
+if (mv) {
+  references["40.inputs.image"] = path.join(mediaRoot, ref.side!);
+  references["41.inputs.image"] = path.join(mediaRoot, ref.back!);
+  references["42.inputs.image"] = path.join(mediaRoot, ref.closeup!);
+}
+const jobs = production.shots.flatMap((shot, i) =>
+  shots[i]!.chunks.map((chunk) => {
+    const label = `${name}-${shot.id}-c${chunk.index + 1}`;
+    const first = chunk.index === 0;
+    return {
+      label,
+      workflow: `workflows/scail2-${first ? "animate" : "extend"}${mv ? "-multiview" : ""}.api.json`,
+      upload: { "1.inputs.file": chunk.rgb, "3.inputs.file": chunk.mask, ...references },
+      set: {
+        "11.inputs.text": promptFor(production, shot),
+        "23.inputs.noise_seed": shot.seed ?? production.seed ?? 1,
+        "20.inputs.width": production.width,
+        "20.inputs.height": production.height,
+      },
+      ...(first
+        ? {}
+        : { previous: { binding: "30.inputs.file", job: `${name}-${shot.id}-c${chunk.index}`, node: "26" } }),
+    };
+  }),
+);
+const estimate = estimateGpu(production, gpuPrice);
+await writeJson(path.join(out, "session.json"), {
+  session: `${production.title}: ${jobs.length} SCAIL-2 chunks`,
+  estimate,
+  gpuPrice,
+  timeoutMin: 20,
+  jobs,
+});
+await writeJson(manifestPath, {
+  createdAt: new Date().toISOString(),
+  production: path.resolve(file),
+  shots,
+  previs,
+  estimate,
+});
+console.log(
+  `\n${shots.length} shots, ${jobs.length} chunks · est. GPU ${(estimate.seconds / 60).toFixed(0)} min ≈ $${estimate.usd.toFixed(2)}`,
+);
+console.log(`previs:  ${previs}`);
+console.log(`session: ${path.join(out, "session.json")}`);
+console.log(`run:     yarn comfy:batch ${path.join(out, "session.json")} --server URL`);
+console.log(`then:    yarn shots:assemble ${file}`);

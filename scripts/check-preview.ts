@@ -15,7 +15,7 @@ try {
     const request = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = callback => request(timestamp => callback(timestamp - 100));
   });
-  await page.goto(server.resolvedUrls!.local[0]!); await page.waitForFunction(() => !!window.studio);
+  await page.goto(server.resolvedUrls!.local[0]! + "steptouch.html"); await page.waitForFunction(() => !!window.studio);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.waitForFunction(() => Number(document.querySelector('input[type="range"]')!.getAttribute('value')) > 2);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();

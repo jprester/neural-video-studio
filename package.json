@@ -38,6 +38,9 @@
     "check:glb": "tsx scripts/check-glb.ts",
     "controlled:plan": "tsx scripts/prepare-controlled-motion.ts",
     "export:passes": "tsx scripts/export-passes.ts",
-    "comfy:run": "tsx scripts/comfy-run.ts"
+    "comfy:run": "tsx scripts/comfy-run.ts",
+    "comfy:batch": "tsx scripts/comfy-batch.ts",
+    "shots:compile": "tsx scripts/compile-shots.ts",
+    "shots:assemble": "tsx scripts/assemble-shots.ts"
   }
 }

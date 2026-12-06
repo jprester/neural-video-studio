@@ -1,0 +1,30 @@
+{
+  "title": "Golden Hour Aerobics · routine v1",
+  "fps": 16,
+  "width": 832,
+  "height": 480,
+  "character": "models/mixamo/jeniffer.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "shots": [
+    { "id": "s01-jacks", "motion": "animations/cmu/14_06.bvh", "start": 1, "duration": 5,
+      "action": "does energetic jumping jacks" },
+    { "id": "s02-salsa-medium", "motion": "animations/cmu/60_01.bvh", "start": 9, "duration": 5,
+      "framing": "medium", "inPlace": true, "action": "dances salsa with loose hips and expressive arms" },
+    { "id": "s03-squats-orbit", "motion": "animations/cmu/14_06.bvh", "start": 9.5, "duration": 5,
+      "camera": "orbit", "orbitDegrees": 40, "action": "does deep aerobic squats" },
+    { "id": "s04-side-bends", "motion": "animations/cmu/14_06.bvh", "start": 18, "duration": 8,
+      "action": "does sweeping side bends with one arm overhead" },
+    { "id": "s05-cooldown", "motion": "animations/cmu/42_01.bvh", "start": 1, "duration": 5,
+      "camera": "orbit", "orbitDegrees": 30, "action": "does a slow cool-down stretch, rolling head and shoulders" }
+  ]
+}

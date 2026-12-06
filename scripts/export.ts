@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { production } from '../src/engine/production';
 import { frameCount } from '../src/timeline/time';
-import type { CaptureOptions } from '../src/ui/App';
+import type { CaptureOptions } from '../src/ui/StepTouchApp';
 function arg(name: string, fallback: string) { const i = process.argv.indexOf(`--${name}`); if (i < 0) return fallback; if (!process.argv[i + 1] || process.argv[i + 1]!.startsWith('--')) throw new Error(`Missing --${name} value`); return process.argv[i + 1]!; }
 const fps = Number(arg('fps', String(production.fps))), duration = Number(arg('duration', String(production.durationSeconds)));
 const options: CaptureOptions = { width: Number(arg('width', String(production.resolution[0]))), height: Number(arg('height', String(production.resolution[1]))), fps, bpm: Number(arg('bpm', String(production.bpm))), camera: arg('camera', production.camera) as CaptureOptions['camera'] };
@@ -24,7 +24,7 @@ try {
   browser = await chromium.launch({ headless: true, ...(chrome ? { executablePath: chrome } : {}) });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   page.on('pageerror', e => { console.error(e); });
-  await page.goto(server.resolvedUrls!.local[0]!); await page.waitForFunction(() => !!window.studio);
+  await page.goto(server.resolvedUrls!.local[0]! + "steptouch.html"); await page.waitForFunction(() => !!window.studio);
   const capture = (frame: number) => page.evaluate(({ frame, options }) => window.studio!.capture(frame, options), { frame, options });
   const hashes: Record<number, string> = {};
   for (let frame = 0; frame < count; frame++) {
