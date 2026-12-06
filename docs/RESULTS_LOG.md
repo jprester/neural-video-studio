@@ -1,9 +1,61 @@
 # Results log
 
-One row per run. Details live in each run's `run.json`. Cost = GPU $/h × wall seconds (setup and download time are tracked per session, below).
+One row per run. Details live in each run's `run.json`. Cost = GPU $/h × wall seconds (setup and download time are tracked per session, below). Wall time includes model loading when the previous job used a different model, so the first run after a switch is slower. Pose err = proportion-adjusted joint error (torso lengths) / mean 2D joint-angle error, from `yarn pose:analyze` against the shot's ground truth. Run dirs are under `../../videos/neural-video-studio/`; the curated clips for session 1 are in `highlights/2026-12-06/` (open `index.html`).
 
 | Date | Shot | Model / mode | Steps | Seed | Res × frames | Wall s | $ | Pose err | Visual notes | Run dir |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | RTX PRO 6000 Blackwell 96 GB (US-CO-1, Secure) | 2.69 | ~8 (pod boot + 79 GB weights in 336 s) | 102 | 4.46 (balance 15.00 → 10.54) | 51 generations; pod terminated and confirmed gone |
+| 2026-12-06 | b2-vace1.3b-depth-s1 | VACE 1.3B | 20 | 1 | 832×480 × 81 | 75 | 0.056 | 0.0252 / 3.42° | generic face, right outfit; bright studio, orbit followed | `runs/b2-vace1.3b-depth-s1-2026-12-06T18-54-42-845Z-bacff3` |
+| 2026-12-06 | b2-vace1.3b-depth-s2 | VACE 1.3B | 20 | 2 | 832×480 × 81 | 68 | 0.051 | 0.0236 / 3.56° | generic face, right outfit; bright studio, orbit followed | `runs/b2-vace1.3b-depth-s2-2026-12-06T18-56-30-612Z-cfbdb3` |
+| 2026-12-06 | b2-vace1.3b-depth-s3 | VACE 1.3B | 20 | 3 | 832×480 × 81 | 68 | 0.051 | 0.0264 / 3.76° | generic face, right outfit; bright studio, orbit followed | `runs/b2-vace1.3b-depth-s3-2026-12-06T18-57-42-962Z-23d4e5` |
+| 2026-12-06 | b1-scail2-e2e-turbo-s1-letterboxref | SCAIL-2 | 6 | 1 | 832×480 × 81 | 81 | 0.061 | 0.0439 / 2.64° | letterboxed ref -> flat side panels in output | `runs/b1-scail2-e2e-turbo-s1-letterboxref-2026-12-06T18-59-05-934Z-a2a565` |
+| 2026-12-06 | b1-scail2-e2e-turbo-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 55 | 0.041 | 0.0259 / 2.26° | strong identity; hair moves naturally | `runs/b1-scail2-e2e-turbo-s1-2026-12-06T19-01-07-615Z-9a0f8a` |
+| 2026-12-06 | b1-scail2-e2e-turbo-s2 | SCAIL-2 | 6 | 2 | 832×480 × 81 | 55 | 0.041 | 0.0335 / 3.30° | strong identity; hair moves naturally | `runs/b1-scail2-e2e-turbo-s2-2026-12-06T19-02-06-508Z-98835c` |
+| 2026-12-06 | b1-scail2-e2e-turbo-s3 | SCAIL-2 | 6 | 3 | 832×480 × 81 | 54 | 0.041 | 0.0286 / 2.68° | strong identity; hair moves naturally | `runs/b1-scail2-e2e-turbo-s3-2026-12-06T19-03-06-235Z-42ca07` |
+| 2026-12-06 | b1-scail2-pose-turbo-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 55 | 0.041 | 0.0409 / 4.72° | identity good; pose follows less tightly than e2e | `runs/b1-scail2-pose-turbo-s1-2026-12-06T19-04-05-621Z-ebd36f` |
+| 2026-12-06 | b1-scail2-pose-turbo-s2 | SCAIL-2 | 6 | 2 | 832×480 × 81 | 55 | 0.041 | 0.0463 / 4.19° | identity good; pose follows less tightly than e2e | `runs/b1-scail2-pose-turbo-s2-2026-12-06T19-05-05-251Z-871126` |
+| 2026-12-06 | b1-scail2-pose-turbo-s3 | SCAIL-2 | 6 | 3 | 832×480 × 81 | 55 | 0.041 | 0.0396 / 3.94° | identity good; pose follows less tightly than e2e | `runs/b1-scail2-pose-turbo-s3-2026-12-06T19-06-06-509Z-99c3bb` |
+| 2026-12-06 | b3-scail2-e2e-turbo-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 54 | 0.040 | 0.0332 / 4.36° | accurate jumps; hair puffs up on vertical moves | `runs/b3-scail2-e2e-turbo-s1-2026-12-06T19-07-06-517Z-489db8` |
+| 2026-12-06 | b3-scail2-pose-turbo-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 52 | 0.039 | 0.0372 / 5.95° | as e2e, looser arms | `runs/b3-scail2-pose-turbo-s1-2026-12-06T19-08-05-268Z-a1a4ac` |
+| 2026-12-06 | b1-scail2-e2e-base40-s1 | SCAIL-2 | 40 | 1 | 832×480 × 81 | 615 | 0.460 | 0.0299 / 2.89° | no visible gain over 6-step turbo | `runs/b1-scail2-e2e-base40-s1-2026-12-06T19-09-01-646Z-1bc407` |
+| 2026-12-06 | b2-vace14b-causvid-s1 | VACE 14B | 4 | 1 | 832×480 × 81 | 48 | 0.036 | 0.0193 / 2.63° | best accuracy; full studio, outfit right, generic face | `runs/b2-vace14b-causvid-s1-2026-12-06T19-19-21-813Z-1f7cd7` |
+| 2026-12-06 | b4-scail2-chunk1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 106 | 0.079 |  | chunk 1 of 2 (includes model reload) | `runs/b4-scail2-chunk1-2026-12-06T19-20-20-189Z-93a862` |
+| 2026-12-06 | b4-scail2-chunk2 | SCAIL-2 extend | 6 | 1 | 832×480 × 81 | 52 | 0.039 |  | extends chunk 1 from its last 5 frames; no visible seam | `runs/b4-scail2-chunk2-2026-12-06T19-22-11-795Z-13b3ff` |
+| 2026-12-06 | b2-twopass-vace1.3b | SCAIL-2 replace | 6 | 1 | 832×480 × 81 | 54 | 0.040 | 0.0246 / 4.36° | VACE scene + SCAIL identity: works | `runs/b2-twopass-vace1.3b-2026-12-06T19-23-09-394Z-382b83` |
+| 2026-12-06 | b2-twopass-vace14b | SCAIL-2 replace | 6 | 1 | 832×480 × 81 | 55 | 0.041 | 0.0204 / 3.20° | best-looking orbit shot of batch 2 | `runs/b2-twopass-vace14b-2026-12-06T19-24-08-179Z-5c3536` |
+| 2026-12-06 | b1-scail2-e2e-multiview-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 68 | 0.051 | 0.0287 / 2.56° | no visible change vs single ref | `runs/b1-scail2-e2e-multiview-s1-2026-12-06T19-25-09-151Z-649503` |
+| 2026-12-06 | b2-scail2-e2e-multiview-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 62 | 0.046 | 0.0209 / 3.99° | no visible change at +-15 deg orbit | `runs/b2-scail2-e2e-multiview-s1-2026-12-06T19-26-23-869Z-f50cd1` |
+| 2026-12-06 | b2-scail2-e2e-frontonly-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 54 | 0.040 | 0.0206 / 3.97° | control for multiview | `runs/b2-scail2-e2e-frontonly-s1-2026-12-06T19-27-30-750Z-962934` |
+| 2026-12-06 | b2-twopass-multiview | SCAIL-2 replace | 6 | 1 | 832×480 × 81 | 62 | 0.046 | 0.0265 / 4.51° | no visible change vs single ref at +-15 deg | `runs/b2-twopass-multiview-2026-12-06T19-28-30-219Z-eba281` |
+| 2026-12-06 | qwenedit-mj6 | Qwen-Image-Edit-2511 | 30 | 1 | 1664×928 image | 105 | 0.079 |  | turnaround from full-body MJ image: 4 good panels | `runs/qwenedit-mj6-2026-12-06T19-30-45-616Z-309615` |
+| 2026-12-06 | qwenedit-mj4 | Qwen-Image-Edit-2511 | 30 | 1 | 1664×928 image | 51 | 0.038 |  | from close-up only: invented outfit, generic face | `runs/qwenedit-mj4-2026-12-06T19-32-34-310Z-19a539` |
+| 2026-12-06 | b3-blonde-scail2-mv | SCAIL-2 | 6 | 1 | 832×480 × 81 | 162 | 0.121 | 0.0357 / 4.48° | MJ character via Qwen turnaround, 4 views: identity holds | `runs/b3-blonde-scail2-mv-2026-12-06T19-34-39-437Z-fa972f` |
+| 2026-12-06 | b2-blonde-vace14b | VACE 14B | 4 | 1 | 832×480 × 81 | 116 | 0.087 | 0.0197 / 2.70° | neon 80s studio from prompt; outfit right | `runs/b2-blonde-vace14b-2026-12-06T19-37-26-389Z-a98436` |
+| 2026-12-06 | b2-blonde-twopass | SCAIL-2 replace | 6 | 1 | 832×480 × 81 | 126 | 0.094 | 0.0241 / 3.17° | neon studio + locked identity | `runs/b2-blonde-twopass-2026-12-06T19-39-27-198Z-ecfdd8` |
+| 2026-12-06 | duo-scail2-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 61 | 0.046 |  | two performers keep own identity + motion; split bg comes from ref | `runs/duo-scail2-s1-2026-12-06T19-41-39-236Z-eba7ef` |
+| 2026-12-06 | duo-scail2-s2 | SCAIL-2 | 6 | 2 | 832×480 × 81 | 54 | 0.041 |  | two performers keep own identity + motion; split bg comes from ref | `runs/duo-scail2-s2-2026-12-06T19-42-46-128Z-b707a1` |
+| 2026-12-06 | b2-style-clay | VACE 14B | 4 | 1 | 832×480 × 81 | 94 | 0.070 |  | style prompt mostly ignored with 4-step CausVid: generic CG look | `runs/b2-style-clay-2026-12-06T19-43-45-221Z-63c2b7` |
+| 2026-12-06 | b2-style-anime | VACE 14B | 4 | 1 | 832×480 × 81 | 34 | 0.026 |  | style prompt mostly ignored with 4-step CausVid: generic CG look | `runs/b2-style-anime-2026-12-06T19-45-23-298Z-d2231a` |
+| 2026-12-06 | b2-style-painterly | VACE 14B | 4 | 1 | 832×480 × 81 | 35 | 0.026 |  | style prompt mostly ignored with 4-step CausVid: generic CG look | `runs/b2-style-painterly-2026-12-06T19-46-00-355Z-58bd8f` |
+| 2026-12-06 | b6-scail2-720p-s1 | SCAIL-2 | 6 | 1 | 1280×704 × 81 | 236 | 0.176 | 0.0174 / 3.93° | face recognizable; ~4x the 480p cost | `runs/b6-scail2-720p-s1-2026-12-06T19-46-40-030Z-09a0d3` |
+| 2026-12-06 | b2-style-anime-base20 | VACE 14B | 20 | 1 | 832×480 × 81 | 307 | 0.229 |  | no speed LoRA, 20 steps, cfg 5 | `runs/b2-style-anime-base20-2026-12-06T19-50-48-125Z-7083d3` |
+| 2026-12-06 | b7-chunk1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 119 | 0.089 |  | 15 s shot in 3 chunks; seams invisible, face softens slightly by chunk 3 | `runs/b7-chunk1-2026-12-06T19-56-23-855Z-0fcb55` |
+| 2026-12-06 | b7-chunk2 | SCAIL-2 extend | 6 | 1 | 832×480 × 81 | 54 | 0.041 |  | 15 s shot in 3 chunks; seams invisible, face softens slightly by chunk 3 | `runs/b7-chunk2-2026-12-06T19-58-28-149Z-4adad8` |
+| 2026-12-06 | b7-chunk3 | SCAIL-2 extend | 6 | 1 | 832×480 × 81 | 54 | 0.040 |  | 15 s shot in 3 chunks; seams invisible, face softens slightly by chunk 3 | `runs/b7-chunk3-2026-12-06T19-59-28-516Z-2d9dc0` |
+| 2026-12-06 | b8-orbit90-frontonly | SCAIL-2 | 6 | 1 | 832×480 × 81 | 54 | 0.041 |  | 90 deg orbit, front ref only: background leaks from driving render | `runs/b8-orbit90-frontonly-2026-12-06T20-00-28-599Z-c6a938` |
+| 2026-12-06 | b8-orbit90-multiview | SCAIL-2 | 6 | 1 | 832×480 × 81 | 62 | 0.047 |  | 90 deg orbit, 4 views: clean and stable | `runs/b8-orbit90-multiview-2026-12-06T20-01-28-741Z-446f09` |
+| 2026-12-06 | qwen-duo-plate | Qwen-Image-Edit-2511 | 30 | 1 | 1248×720 image | 145 | 0.108 |  | "image 1/2" prompt: duplicated the blonde | `runs/qwen-duo-plate-2026-12-06T20-02-36-418Z-1300dc` |
+| 2026-12-06 | duo-sharedbg-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 136 | 0.101 |  | shared backdrop, but identities drift (no clean 2-person ref) | `runs/duo-sharedbg-s1-2026-12-06T20-05-05-015Z-1d58a0` |
+| 2026-12-06 | b9-relaxedarms-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 55 | 0.041 | 0.0253 / 3.31° | arm fix: natural hanging arms; tracking unchanged | `runs/b9-relaxedarms-s1-2026-12-06T20-07-28-338Z-5da5c3` |
+| 2026-12-06 | b9-relaxedarms-s2 | SCAIL-2 | 6 | 2 | 832×480 × 81 | 55 | 0.041 | 0.0303 / 2.37° | arm fix: natural hanging arms; tracking unchanged | `runs/b9-relaxedarms-s2-2026-12-06T20-08-27-771Z-a8d732` |
+| 2026-12-06 | b10-medium-shot-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 55 | 0.041 |  | --framing medium: recognizable face at 480p cost; gaze slightly down | `runs/b10-medium-shot-s1-2026-12-06T20-09-31-896Z-70d9f1` |
+| 2026-12-06 | b11-hero-vace14b-720p | VACE 14B | 4 | 3 | 1280×704 × 81 | 159 | 0.119 |  | 720p neon studio pass | `runs/b11-hero-vace14b-720p-2026-12-06T20-10-34-821Z-9f2755` |
+| 2026-12-06 | b11-hero-twopass-720p | SCAIL-2 replace | 6 | 1 | 1280×704 × 81 | 267 | 0.200 |  | HERO: 720p, MJ character, 4 views, relaxed arms, orbit, neon studio | `runs/b11-hero-twopass-720p-2026-12-06T20-13-21-172Z-9bdc3e` |
+| 2026-12-06 | b2-style-clay-base20 | VACE 14B | 20 | 1 | 832×480 × 81 | 306 | 0.229 |  | 20 steps: wooden toy more than clay | `runs/b2-style-clay-base20-2026-12-06T20-17-53-478Z-ef8f50` |
+| 2026-12-06 | b2-style-painterly-base20 | VACE 14B | 20 | 1 | 832×480 × 81 | 253 | 0.189 |  | 20 steps: painted background, figure fairly realistic | `runs/b2-style-painterly-base20-2026-12-06T20-23-02-900Z-524f84` |
+| 2026-12-06 | qwen-duo-plate-v2-s1 | Qwen-Image-Edit-2511 | 30 | 1 | 1248×720 image | 121 | 0.090 |  | "Picture 1/2" prompt: both women correct on one backdrop | `runs/qwen-duo-plate-v2-s1-2026-12-06T20-27-24-301Z-2fc6bc` |
+| 2026-12-06 | qwen-duo-plate-v2-s2 | Qwen-Image-Edit-2511 | 30 | 2 | 1248×720 image | 59 | 0.044 |  | "Picture 1/2" prompt: both women correct on one backdrop | `runs/qwen-duo-plate-v2-s2-2026-12-06T20-29-28-623Z-7767c2` |
+| 2026-12-06 | duo-qwenplate-s1 | SCAIL-2 | 6 | 1 | 832×480 × 81 | 139 | 0.104 |  | two performers with the Qwen plate: both identities correct | `runs/duo-qwenplate-s1-2026-12-06T20-30-43-381Z-a34965` |
 
 ## Sessions
 

@@ -62,10 +62,19 @@ export function outputFiles(
   return files;
 }
 
-export function comfyClient(server: string) {
+/** token: ComfyUI password (RunPod template proxy), sent as a Bearer header. */
+export function comfyClient(server: string, token = process.env.COMFY_TOKEN) {
   const base = server.replace(/\/$/, "");
+  const auth: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+  const call = (url: string, init: RequestInit = {}) =>
+    fetch(base + url, {
+      ...init,
+      headers: { ...auth, ...(init.headers as Record<string, string>) },
+    });
   async function json(url: string, init?: RequestInit) {
-    const res = await fetch(base + url, init);
+    const res = await call(url, init);
     if (!res.ok)
       throw new Error(
         `${init?.method ?? "GET"} ${url}: ${res.status} ${await res.text()}`,
@@ -74,6 +83,8 @@ export function comfyClient(server: string) {
   }
   return {
     stats: () => json("/system_stats"),
+    objectInfo: (node?: string) =>
+      json(node ? `/object_info/${encodeURIComponent(node)}` : "/object_info"),
     async upload(file: string) {
       const form = new FormData();
       form.append(
@@ -117,7 +128,7 @@ export function comfyClient(server: string) {
         subfolder: file.subfolder,
         type: file.type,
       });
-      const res = await fetch(`${base}/view?${q}`);
+      const res = await call(`/view?${q}`);
       if (!res.ok) throw new Error(`download ${file.filename}: ${res.status}`);
       await writeFile(destination, Buffer.from(await res.arrayBuffer()));
     },

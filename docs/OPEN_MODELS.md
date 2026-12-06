@@ -30,7 +30,7 @@ One command renders synchronized passes from the exact scene state (default 832�
 
 Conventions come from the SCAIL-Pose source (`NLFPoseExtract/nlf_render.py`, `render_3d/taichi_cylinder.py`, `TrackSam3/track.py`). Differences from upstream: no 2D face/hand/cheek overlay yet (we have finger bones, so hands can be added), and our real scene camera replaces NLF's assumed 55° camera. The head slot is Head→HeadTop at 25%. Each export also writes `ground-truth.json` (world/projected joints for the pose evaluator), `contact.png`, `manifest.json`, and a `scail/` folder with SCAIL's file names.
 
-`--camera orbit --orbit-degrees 30` adds an eased azimuth arc around the subject, for camera-adherence tests.
+`--camera orbit --orbit-degrees 30` adds an eased azimuth arc around the subject, for camera-adherence tests. `--framing medium` aims at the chest from 42% of the full distance (waist-up shot of the same performance). Long shots: export N = 81 + 76·k frames and cut chunks at 76-frame steps (5-frame overlap), see `scail2-extend`.
 
 ## Benchmark set v1
 
@@ -52,7 +52,18 @@ yarn comfy:run --server https://POD_ID-8188.proxy.runpod.net \
   --set 3.inputs.seed=1 --gpu-price 2.69 --label b1-scail-e2e-s1
 ```
 
-Node IDs come from the exported workflow. Get API JSON by loading the official template in the pod's ComfyUI and choosing *Export (API)*; commit it under `workflows/`.
+Workflows in `workflows/` are flat API graphs built from the official templates (no subgraphs). The RunPod ComfyUI template protects its proxy with `COMFYUI_PASSWORD`; put it in `COMFY_TOKEN` (sent as a Bearer header), e.g. from a mode-600 file outside the repo.
+
+| Workflow | Use | Key inputs (node.inputs.x) |
+| --- | --- | --- |
+| `scail2-animate` | SCAIL-2 animation mode | `1.file` driving RGB, `3.file` mask (person 0 blue on black), `5.image` reference, `11.text` prompt, `23.noise_seed` |
+| `scail2-animate-multiview` | + extra reference views | adds `40/41/42.image` (side, back, close-up) |
+| `scail2-extend` | next chunk from the previous one | adds `30.file` previous chunk; drop its first 5 frames when joining |
+| `scail2-replace(-multiview)` | replace the person in an existing video | `1.file` scene video, `3.file` mask blue on **white** |
+| `vace-depth` / `vace-depth-noref` | VACE depth control (+ reference) | `1.file` depth, `3.image` reference, `8.text` prompt, `4.unet_name` 14B or 1.3B |
+| `qwen-edit-turnaround` | Qwen-Image-Edit-2511 turnaround sheet | `1.image` concept art (full body), `8.prompt` |
+
+Resolution: 832×480 by default; for 720p set `20.inputs.width=1280`, `20.inputs.height=704` (multiples of 32). References should match the output aspect: pad with edge smear (`fillborders mode=smear`), not flat bars.
 
 ## GPU session runbook
 
@@ -64,7 +75,7 @@ Cost policy for occasional sessions (1–2 hours a week, irregular): **no persis
 4. Export API workflows, then run the benchmark with `yarn comfy:run`.
 5. Download results (automatic), then **terminate** the pod and confirm with a fresh read that it is gone.
 
-The ComfyUI proxy URL has no authentication. Keep sessions short, or use an SSH tunnel.
+The template's proxy needs the `COMFYUI_PASSWORD` set at pod creation. Keep sessions short anyway.
 
 ## First-session experiment plan
 
@@ -73,3 +84,25 @@ The ComfyUI proxy URL has no authentication. Keep sessions short, or use an SSH 
 3. b3 (overhead hands) with the better mode.
 4. VACE 14B depth + identity reference on b2 (orbit): camera adherence. VACE 1.3B for speed.
 5. For every run: wall time → cost per generated second; pose metrics with `yarn pose:analyze --role candidate` against each shot's `ground-truth.json`.
+
+## Session 1 findings (6 December 2026, RTX PRO 6000 96 GB, $2.69/h)
+
+Full table in [RESULTS_LOG.md](RESULTS_LOG.md); curated clips in `../../videos/neural-video-studio/highlights/2026-12-06/index.html`.
+
+- **SCAIL-2 e2e (our RGB render + mask), 6-step Lightx2v:** about 55 s and $0.04 per 5 s clip. Angle error 2.3–3.3° (Kling: 3.1–4.6° at $0.35), strong identity. The 40-step base costs 11× more with no visible gain. Pose-capsule mode tracks worse (3.9–4.7°), so e2e is the default.
+- **VACE 14B + CausVid, 4 steps, depth only:** 48 s, $0.036; best accuracy (0.019 / 2.6°), follows the orbit camera and builds a full studio from the prompt. Outfit carries over from the reference, the face does not.
+- **Two-pass (VACE scene + SCAIL-2 replacement):** about $0.08 per 5 s; camera, scene and exact identity together.
+- **Chunking:** a second chunk continued from the first's last 5 frames joins with no visible seam (10 s tested).
+- **Two performers:** per-person mask colors (blue/red) keep identity and motion separate. Use a shared backdrop in the reference.
+- **Multi-view references:** no visible effect at a ±15° orbit; test with larger turns.
+- **Qwen-Image-Edit-2511** makes a usable 4-view turnaround from a full-body concept image in about 50 s; from a face close-up it invents the outfit.
+- **Style prompts with 4-step CausVid are ignored** (generic CG look); see the 20-step retry in the log.
+- **Faces at 480p full body are about 30 px tall and come out vague; 720p fixes it at ~4× cost** (236 s, $0.18). Try a face-detail pass as the cheaper alternative.
+- **The proxy's flaws transfer:** the Mixamo rig's flared elbows, bent wrists and muscular build show up in the output. Fix them in the animation layer before rendering.
+- **15 s in three chunks** also joins cleanly (seams 4.1 vs 3.0 typical frame change); the face softens slightly by the third chunk.
+- **At a 90° orbit, multi-view references matter:** front-only leaks background from the driving render and loses stability side-on; front + side + back + close-up stays clean.
+- **Arm fix:** the procedural arms used the knees' forward IK pole. Relaxed targets with a backward pole (`src/animation/skinnedMotion.ts`) remove the flared, flexed look in the output too; tracking unchanged.
+- **Medium framing** gives a recognizable face at 480p cost; the gaze reads slightly downward (camera at chest height).
+- **Stylized looks need the full sampler:** anime without the speed LoRA (20 steps, cfg 5, ~$0.23 per clip) is genuinely cel-shaded.
+- **Qwen two-image edit:** refer to inputs as "Picture 1/2" in the prompt; with "image 1/2" it duplicated one person.
+- Setup: ~80 GB of weights in 336 s; the first job after a model switch spends extra time loading.

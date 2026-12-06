@@ -87,14 +87,23 @@ export function proceduralMotion(character: Character) {
       const length =
         v(shoulder).distanceTo(v(elbow)) + v(elbow).distanceTo(v(wrist));
       const sign = side === "left" ? 1 : -1;
+      // Relaxed arms: hands hang close to the thighs with a slight natural
+      // bend, and elbows point backward (the character faces +z). A forward
+      // pole and a short reach read as flexed, flared arms in neural renders.
       const hand = v(shoulder).add(
         new THREE.Vector3(
-          sign * length * 0.17,
-          -length * 0.82,
-          length * (0.24 + sign * pose.armSwing * 0.2),
+          sign * length * 0.1,
+          -length * 0.94,
+          length * (0.08 + sign * pose.armSwing * 0.18),
         ),
       );
-      solveLimb(shoulder, elbow, wrist, hand, new THREE.Vector3(0, 0, 1));
+      solveLimb(
+        shoulder,
+        elbow,
+        wrist,
+        hand,
+        new THREE.Vector3(sign * 0.25, 0, -1),
+      );
     }
     character.group.updateMatrixWorld(true);
   };

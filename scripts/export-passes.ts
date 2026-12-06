@@ -16,6 +16,7 @@ const defaults: Record<string, string> = {
   "--mode": "procedural",
   "--camera": "static",
   "--orbit-degrees": "30",
+  "--framing": "full",
   "--width": "832",
   "--height": "480",
   "--fps": "16",
@@ -49,6 +50,8 @@ const [width, height, fps, frames, bpm] = [
 ].map(num) as [number, number, number, number, number];
 if (!["native", "procedural"].includes(mode)) throw new Error("Bad --mode");
 if (!["static", "orbit"].includes(cameraPath)) throw new Error("Bad --camera");
+const framing = get("--framing") as "full" | "medium";
+if (!["full", "medium"].includes(framing)) throw new Error("Bad --framing");
 if (!passes.every((p) => passNames.includes(p)))
   throw new Error(`--passes must be from ${passNames.join(",")}`);
 if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n % 16 === 0))
@@ -104,6 +107,7 @@ try {
     fitModes: [mode],
     cameraPath,
     orbitDegrees: num("--orbit-degrees"),
+    framing,
   };
   const info = await page.evaluate((o) => window.reference!.init(o), options);
   const skeletons: SkeletonFrame[] = [];

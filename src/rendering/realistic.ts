@@ -27,6 +27,9 @@ export interface ReferenceOptions {
   /** Static camera (default) or a smooth azimuth arc of orbitDegrees. */
   cameraPath?: "static" | "orbit";
   orbitDegrees?: number;
+  /** "full" (default) frames the whole motion envelope; "medium" frames the
+   * upper body (aim at the chest, camera at 42% of the full distance). */
+  framing?: "full" | "medium";
 }
 export async function createRealisticRenderer(
   canvas: HTMLCanvasElement,
@@ -107,7 +110,17 @@ export async function createRealisticRenderer(
     camera.position.z = center.z + (camera.position.z - center.z) * factor;
     camera.updateMatrixWorld(true);
   }
-  const baseOffset = camera.position.clone().sub(center);
+  const medium = options.framing === "medium";
+  const aim = medium
+    ? center.clone().add(new THREE.Vector3(0, size.y * 0.3, 0))
+    : center.clone();
+  const baseOffset = camera.position
+    .clone()
+    .sub(center)
+    .multiplyScalar(medium ? 0.42 : 1);
+  camera.position.copy(aim).add(baseOffset);
+  camera.lookAt(aim);
+  camera.updateMatrixWorld(true);
   const duration = options.frames / options.fps;
   function placeCamera(frame: number) {
     const angle =
@@ -121,8 +134,8 @@ export async function createRealisticRenderer(
     camera.position
       .copy(baseOffset)
       .applyAxisAngle(new THREE.Vector3(0, 1, 0), angle)
-      .add(center);
-    camera.lookAt(center);
+      .add(aim);
+    camera.lookAt(aim);
     camera.updateMatrixWorld(true);
   }
   // Control passes: same character state and camera, different shading.
