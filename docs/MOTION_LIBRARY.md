@@ -30,23 +30,17 @@ Rest poses differ between the CMU skeleton and Mixamo rigs, so copying local rot
 
 The character keeps its own proportions. Not transferred: twist around a bone's own axis (forearm roll, head roll), fingers, and foot contact cleanup. Feet can slide slightly where the source and character leg ratios differ.
 
-## Downloaded clips (20)
+## Downloaded clips (107)
 
-| Clip | Length | Content | Suggested start |
-| --- | --- | --- | --- |
-| 13_29 | 38 s | jumping jacks, side twists, bend over, squats | 1 |
-| 14_06 | 45 s | jumping jacks, jog, squats, side twists, stretches | 1 (jacks), 8 (squats), 18 (side bends) |
-| 22_15 / 22_16 / 23_16 | 4 s | alternating / synchronized jumping jacks (two-person pairs) | 1 |
-| 42_01 | 10 s | stretch: head, shoulders, arms, legs | 1 |
-| 86_05 | 70 s | walking, jumping jacks, one-foot jumps, punches | 1 |
-| 15_04 | 188 s | everyday actions; dance: Egyptian walk, the Dive, the Twist, Cabbage Patch | browse |
-| 05_02 / 05_11 | 9 / 5 s | modern dance: expressive arms, pirouette, sideways steps | 1 |
-| 55_02 | 18 s | lambada | 2 |
-| 60_01 / 61_01 | 19 s | salsa (with `--in-place true`) | 3 full, 9 medium |
-| 93_03 / 93_04 | 4 s | Charleston | 1 |
-| 90_30 | 12 s | Russian dance | 1 |
-| 111_05 / 113_04 | 8 s | dance | 1 |
-| 120_05 | 11 s | "Mickey" dance | 1 |
-| 138_01 | 7 s | marching | 1 |
+`yarn motion:library` renders an overview sheet for every clip on the instructor rig (only clips that lack one) and writes `../../videos/neural-video-studio/motion-library/index.html`, grouped by category. Each tile is 0.5 s, so tile *n* (from 0) sits at *n*/2 s: use that as `start` in a shot list.
 
-22/23 pairs were captured together, so they are a starting point for two-performer shots.
+| Category | Clips | Highlights |
+| --- | --- | --- |
+| Fitness & cardio | 12 | 13_29–31, 14_06/14_14/14_20 (jacks, squats, side twists), 22/23 pairs (two-person jacks and squats), 86_* (mixed workouts) |
+| Stretch & yoga | 16 | 42_01, 111_38–41, 113_28–29 (yoga), 114_10/12 |
+| Modern dance | 25 | subject 05 (arabesques, pirouettes, jetés), 49_* (balances, arching arms) |
+| Social & street dance | 46 | salsa (60, 61), Charleston (93, 103), Indian dance (94), lambada, Russian dance, breakdance, the Twist/Cabbage Patch (15_04/05) |
+| Marching | 6 | 91_19, 111_13, 113_09, 138_01–03 |
+| Boxing | 2 | 13_17, 14_01 (cardio-boxing material) |
+
+Travelling dances (salsa, Indian dance) need `"inPlace": true` with a fixed camera. Mixamo's dance clips also work (`.fbx`), but they are mostly salsa, hip hop and breakdance rather than aerobics.

@@ -41,6 +41,7 @@
     "comfy:run": "tsx scripts/comfy-run.ts",
     "comfy:batch": "tsx scripts/comfy-batch.ts",
     "shots:compile": "tsx scripts/compile-shots.ts",
-    "shots:assemble": "tsx scripts/assemble-shots.ts"
+    "shots:assemble": "tsx scripts/assemble-shots.ts",
+    "motion:library": "tsx scripts/motion-library.ts"
   }
 }
