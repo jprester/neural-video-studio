@@ -3,6 +3,8 @@ import { createStudio } from "../scenes/studio";
 import { loadRig, normalizedCharacter, bindClip } from "../characters/skinned";
 import { joints } from "../characters/boneMap";
 import { nativeMotion, proceduralMotion } from "../animation/skinnedMotion";
+import { bvhMotion } from "../animation/bvhMotion";
+import { BVHLoader } from "three/addons/loaders/BVHLoader.js";
 import { frameTime } from "../timeline/time";
 import type { SkeletonFrame } from "../evaluation/types";
 import { evaluateDance } from "../animation/stepTouch";
@@ -28,8 +30,13 @@ export interface ReferenceOptions {
   cameraPath?: "static" | "orbit";
   orbitDegrees?: number;
   /** "full" (default) frames the whole motion envelope; "medium" frames the
-   * upper body (aim at the chest, camera at 42% of the full distance). */
+   * upper body (aim at the chest from 42% of the full distance, camera raised
+   * to about eye level). */
   framing?: "full" | "medium";
+  /** Seconds into a .bvh source clip where the shot starts. */
+  animationStart?: number;
+  /** Remove a .bvh clip's horizontal travel (dance in place). */
+  inPlace?: boolean;
 }
 export async function createRealisticRenderer(
   canvas: HTMLCanvasElement,
@@ -49,13 +56,28 @@ export async function createRealisticRenderer(
   const scene = createStudio();
   const character = normalizedCharacter(await loadRig(options.character));
   scene.add(character.group);
-  const source = await loadRig(options.animation);
-  const sourceClip = source.clips[0];
-  if (!sourceClip || sourceClip.duration < 0.1)
-    throw new Error("Animation is a static pose, not a motion clip");
-  const clip = bindClip(character, source, sourceClip);
-  const native = nativeMotion(character, clip),
-    procedural = proceduralMotion(character);
+  // .bvh motion capture (e.g. CMU) is retargeted by segment direction; FBX
+  // clips (Mixamo) bind natively.
+  let native: (time: number) => void;
+  let clip: { name: string; duration: number; tracks: unknown[] };
+  if (/\.bvh(?:\?|$)/i.test(options.animation)) {
+    const bvh = await new BVHLoader().loadAsync(options.animation);
+    clip = bvh.clip;
+    native = bvhMotion(character, bvh, {
+      start: options.animationStart ?? 0,
+      window: options.frames / options.fps,
+      inPlace: options.inPlace ?? false,
+    });
+  } else {
+    const source = await loadRig(options.animation);
+    const sourceClip = source.clips[0];
+    if (!sourceClip || sourceClip.duration < 0.1)
+      throw new Error("Animation is a static pose, not a motion clip");
+    const bound = bindClip(character, source, sourceClip);
+    clip = bound;
+    native = nativeMotion(character, bound);
+  }
+  const procedural = proceduralMotion(character);
   const evaluate = (frame: number, mode: "native" | "procedural") => {
     const time = frameTime(frame, options.fps);
     if (mode === "native") native(time);
@@ -118,6 +140,10 @@ export async function createRealisticRenderer(
     .clone()
     .sub(center)
     .multiplyScalar(medium ? 0.42 : 1);
+  // Medium shots: camera near eye level, tilted down to the chest. A level
+  // camera at chest height looks up at the face, which reads as a downcast
+  // gaze in neural renders.
+  if (medium) baseOffset.y += size.y * 0.1;
   camera.position.copy(aim).add(baseOffset);
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);
@@ -144,8 +170,14 @@ export async function createRealisticRenderer(
   const black = new THREE.Color(0, 0, 0);
   const maskMaterial = flatMaterial(personColors[0]!);
   const toCamera = center.distanceTo(camera.position);
+  // Full framing keeps the original near plane (benchmark passes stay
+  // byte-identical). Close medium shots would clamp it to 0.1 m and crush the
+  // performer into the darkest few percent, so they use the envelope's
+  // closest point instead.
   const depthPass = depthMaterial(
-    Math.max(0.1, toCamera - size.z * 2),
+    medium
+      ? Math.max(0.1, bounds.distanceToPoint(camera.position) * 0.9)
+      : Math.max(0.1, toCamera - size.z * 2),
     toCamera + 12,
   );
   const skeletonScene = new THREE.Scene();

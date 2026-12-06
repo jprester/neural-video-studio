@@ -17,6 +17,8 @@ const defaults: Record<string, string> = {
   "--camera": "static",
   "--orbit-degrees": "30",
   "--framing": "full",
+  "--animation-start": "0",
+  "--in-place": "false",
   "--width": "832",
   "--height": "480",
   "--fps": "16",
@@ -108,6 +110,8 @@ try {
     cameraPath,
     orbitDegrees: num("--orbit-degrees"),
     framing,
+    animationStart: num("--animation-start"),
+    inPlace: get("--in-place") === "true",
   };
   const info = await page.evaluate((o) => window.reference!.init(o), options);
   const skeletons: SkeletonFrame[] = [];
@@ -202,7 +206,7 @@ try {
     passes
       .map(
         (_, i) =>
-          `[${i}]select='not(mod(n\\,${step}))',scale=320:-2,tile=5x1[r${i}]`,
+          `[${i}]select='not(mod(n\\,${step}))',scale=320:-2,tile=5x1${passes.length > 1 ? `[r${i}]` : ""}`,
       )
       .join(";") +
       (passes.length > 1
