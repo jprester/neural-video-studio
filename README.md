@@ -2,6 +2,18 @@
 
 Code-first filmmaking: deterministic 3D previsualization followed by optional generative video rendering.
 
+**Current direction (December 2026):** open video models on rented GPUs, driven by exact control passes (mask, depth, 3D pose) rendered from the code-authored scene. See [open-model research](docs/OPEN_MODELS.md) and the [results log](docs/RESULTS_LOG.md). Quick start:
+
+```sh
+yarn export:passes                    # rgb/mask/depth/SCAIL pose passes, 832x480, 16 fps, 81 frames
+yarn export:passes --camera orbit     # same, with a 30-degree eased orbit
+yarn export:passes --framing medium   # waist-up camera on the same performance (larger face)
+yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --upload 1.inputs.file=... # run a workflow on a ComfyUI pod
+yarn comfy:run --server URL --workflow workflows/X.api.json ...   # run on a ComfyUI pod
+```
+
+The Kling/Fal experiment sections below are historical and remain reproducible.
+
 ## Setup and preview
 
 Milestone 1 is implemented with React, Vite, strict TypeScript and Three.js. Use Node.js 22.20+ and Yarn; FFmpeg and ffprobe must be on PATH for export.
@@ -188,4 +200,44 @@ Capture uses local Chrome/Three.js and FFmpeg; the unchanged local MediaPipe pip
 
 The original first-torso score has measurable detector and body-proportion sensitivity. Median torso scaling fixes an injected first-frame bias but is not uniformly more accurate on rendered clips. Keep screen travel, torso scale, coverage and normalized travel separate in future plans; do not fit corrections to make old outputs pass. The original strict repeatability result remains 1/3. Offline studio composition materials are ready; no photorealistic target image or paid studio plan is approved yet.
 
-`yarn test` covers mapping, ambiguity rejection, IK reach/lengths, deterministic native seeks, timestamp/frame-rate differences, known delay, proportions, confidence, budget guards and measurement calibration. `yarn check:preview` and `yarn check:experiment` verify the preserved M1/M2 paths. Optional GLB conversion/validation commands and asset provenance are in [asset provenance](docs/ASSET_PROVENANCE.md). See [realistic-proxy validation](docs/REALISTIC_PROXY_VALIDATION.md) for the original outputs, measurements and framing decision.
+## Studio keyframe conditioning tests
+
+Three local Z-Image Turbo single-init candidates were generated with the existing cached model. They failed the combined instructor-identity/studio-layout requirement. An explicitly approved Fal follow-up used Nano Banana 2 with both references: two images, zero retries, $0.16 implied by provider units against a $0.20 cap. It produced convincing photographic instructor/studio combinations, but both fail the sealed performer-scale/pelvis-registration gate. No video jobs were submitted. See [studio keyframe results](docs/STUDIO_KEYFRAMES.md).
+
+```sh
+# Requires the existing cached model and img wrapper; fails offline if weights are missing.
+node --import tsx scripts/prepare-studio-keyframes.ts
+# Static diagnostics/reporting for a completed local or Fal image pack:
+node --import tsx scripts/check-studio-keyframes.ts /absolute/image-test-directory
+node --import tsx scripts/report-studio-keyframes.ts /absolute/image-test-directory
+# Offline Fal plan preparation/verification; does not read keys, upload or generate:
+node --import tsx scripts/fal-studio-keyframes.ts prepare
+node --import tsx scripts/fal-studio-keyframes.ts verify /absolute/fal-image-directory
+# Read/download existing jobs only; never generates:
+node --import tsx scripts/fal-studio-keyframes.ts collect /absolute/fal-image-directory --env-file /absolute/local.env
+```
+
+Image submission requires a separate explicit approval bound to the exact sealed plan, price age, two test IDs and $0.20 cap. A persistent batch reservation and the existing transport guard prevent resubmission or SDK retries. The image approval is exhausted and cannot authorize corrections or video. Only the two reference PNGs are uploaded; scene truth, pose model and diagnostics stay local. Raw native output PNGs, full available provider/HTTP metadata, actual dimensions, hashes, pose overlays and review reports are preserved externally.
+
+Static pose extraction resets model tracking between unrelated images. Full landmark confidence/low spatial error does not establish identity, room geometry or correct body registration. Magenta layout markers are reference hints, not automatic matches. `scripts/finalize-studio-keyframe-review.ts` contains byte-bound observations for these exact runs, not a generic visual-quality scorer. Human image approval and manual room-anchor validation remain separate. Existing motion experiments, model/rig assets and sealed core evaluator remain unchanged.
+
+## Composition-correction image test
+
+One separately approved Nano Banana 2 correction used an annotated target, the previous photographic studio and a face-only crop. It cost $0.08 implied by provider units against a $0.10 cap, with one native queue POST and no retries. The edit shrank the performer but overshot horizontally: +140.17 canonical pixels versus ±38.4 allowed; estimated body height 76.8% versus 80–85%. Vertical pelvis offset improved to -19.28 pixels and passes. The strict result is no-go; no video was generated. See [correction findings](docs/STUDIO_CORRECTION.md).
+
+```sh
+# Offline/local preparation; creates snapshots and annotated guide, no uploads:
+node --import tsx scripts/studio-correction.ts prepare
+node --import tsx scripts/studio-correction.ts verify /absolute/correction-directory
+# Read/download the existing approved job; never generates:
+node --import tsx scripts/studio-correction.ts collect /absolute/correction-directory --env-file /absolute/local.env
+# Static diagnostics and the recorded exact-image review:
+node --import tsx scripts/check-studio-keyframes.ts /absolute/correction-directory
+node --import tsx scripts/report-studio-correction.ts /absolute/correction-directory
+```
+
+Submission requires a new approval matching the exact correction hash, one request and $0.10 maximum. This approval is exhausted. A persistent exclusive job reservation blocks resubmission; generation uses a single native POST with redirects disabled. Authenticated status/result URLs are restricted to the exact HTTPS queue origin. SDK storage uploads do not generate. The full-body identity image and all diagnostic evidence stay local; only three declared PNG references upload after approval.
+
+This is a failed bounded repair experiment, not evidence that every editor fails. Stop prompt-only placement iteration here. The next proposed offline investigation is deterministic single-frame layout with a clean background and instructor matte, keeping identity/edges/shadows explicit; no compositing infrastructure or new downloads have been introduced. Earlier immutable plans and scores remain unchanged.
+
+`yarn test` covers mapping, ambiguity rejection, IK reach/lengths, deterministic native seeks, timestamp/frame-rate differences, known delay, proportions, confidence, budget guards, local image arguments, queue URL restrictions and measurement calibration. `yarn check:preview` and `yarn check:experiment` verify the preserved M1/M2 paths. Optional GLB conversion/validation commands and asset provenance are in [asset provenance](docs/ASSET_PROVENANCE.md). See [realistic-proxy validation](docs/REALISTIC_PROXY_VALIDATION.md) for the original outputs, measurements and framing decision.

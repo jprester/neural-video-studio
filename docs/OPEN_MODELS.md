@@ -1,0 +1,108 @@
+# Open-model neural rendering on rented GPUs
+
+Direction since 6 December 2026: research cheap, controllable video from code-authored 3D scenes, using open video models on rented GPUs (RunPod) instead of per-generation APIs. Open models give seeds, several conditioning inputs and adjustable strength, so experiments become repeatable ablations. Kling/Fal remain a quality baseline. Stylized output is acceptable early if it buys control.
+
+Rigor: every run is reproducible from its manifest (commit, inputs and hashes, workflow, overrides, seed, GPU, wall time, cost). Compare methods on a fixed benchmark set with automated metrics plus contact sheets, logged in [RESULTS_LOG.md](RESULTS_LOG.md). Confirm only headline claims across several seeds. No preregistration or per-job approval files; spending is capped per session.
+
+## Candidate models (checked 6 December 2026)
+
+| Model | Control inputs | Role here |
+| --- | --- | --- |
+| **SCAIL-2** (zai-org, Wan 2.1 14B) | Driving video (RGB or 3D-pose render) + per-person colored mask video + reference image; replacement mode; chunked long video | Primary character-animation test: we render its pose and mask inputs exactly |
+| **Wan 2.1 VACE** (14B, 1.3B) | Depth, pose, reference, inpainting masks | Scene/camera control from our depth pass; 1.3B for cheap sweeps |
+| Wan-Animate-2 (14B, Apache-2.0) | Raw RGB driving video + reference only | Later; no ComfyUI support yet; a real-time Lite variant was announced, not released |
+| LTX-2 / 2.3 IC-LoRA union | Depth/pose/edge | Later, fast alternative |
+| MiniMax H3 | — | Skipped: weights license excludes US/EU users and needs a paid commercial license |
+
+Wan 3.0 is API-only. To watch: Mise-en-Video (3D-box layout control, no code yet), LiveAnimate and real-time VACE (toward a live neural layer over a 3D engine).
+
+## Control passes (`yarn export:passes`)
+
+One command renders synchronized passes from the exact scene state (default 832×480, 16 fps, 81 frames, the Wan native frame count):
+
+| Pass | Content | Replaces upstream |
+| --- | --- | --- |
+| `rgb` | Textured proxy in the studio | — (end-to-end driving video) |
+| `mask` | Character silhouette, person 0 = RGB (0,0,255) on black | SAM3 tracking (SCAIL e2e `rendered_mask_v2`) |
+| `depth` | Inverse depth, white = near, fixed range per shot | Depth Anything / MiDaS |
+| `scailPose` | SCAIL-Pose 3D capsules: radius 21.5 mm, palette P1, albedo c/300+0.15, view-axis diffuse + spec^32, depth fade | NLF + DWPose (`rendered_v2`) |
+| `scailPoseMask` | Same capsules, flat person color | Pose-driven `rendered_mask_v2` |
+
+Conventions come from the SCAIL-Pose source (`NLFPoseExtract/nlf_render.py`, `render_3d/taichi_cylinder.py`, `TrackSam3/track.py`). Differences from upstream: no 2D face/hand/cheek overlay yet (we have finger bones, so hands can be added), and our real scene camera replaces NLF's assumed 55° camera. The head slot is Head→HeadTop at 25%. Each export also writes `ground-truth.json` (world/projected joints for the pose evaluator), `contact.png`, `manifest.json`, and a `scail/` folder with SCAIL's file names.
+
+`--camera orbit --orbit-degrees 30` adds an eased azimuth arc around the subject, for camera-adherence tests. `--framing medium` aims at the chest from 42% of the full distance (waist-up shot of the same performance). Long shots: export N = 81 + 76·k frames and cut chunks at 76-frame steps (5-frame overlap), see `scail2-extend`.
+
+## Benchmark set v1
+
+`../../videos/neural-video-studio/benchmark-v1/`:
+
+- **b1** procedural step-touch, static camera (comparable with the Kling takes)
+- **b2** procedural step-touch, 30° orbit
+- **b3** native Jumping Jacks, static, overhead hands (the hard case)
+- `identity/instructor-burgundy-front.png`: approved fictional instructor, front panel crop (610,0,340,941)
+
+## Running a workflow
+
+`yarn comfy:run` queues an API-format workflow against any ComfyUI server, uploads files, applies overrides, downloads outputs and writes `run.json` (wall time and estimated cost from `--gpu-price`):
+
+```sh
+yarn comfy:run --server https://POD_ID-8188.proxy.runpod.net \
+  --workflow workflows/scail2.api.json \
+  --upload 12.inputs.video=/abs/benchmark-v1/passes-b1.../scail/driving.mp4 \
+  --set 3.inputs.seed=1 --gpu-price 2.69 --label b1-scail-e2e-s1
+```
+
+Workflows in `workflows/` are flat API graphs built from the official templates (no subgraphs). The RunPod ComfyUI template protects its proxy with `COMFYUI_PASSWORD`; put it in `COMFY_TOKEN` (sent as a Bearer header), e.g. from a mode-600 file outside the repo.
+
+| Workflow | Use | Key inputs (node.inputs.x) |
+| --- | --- | --- |
+| `scail2-animate` | SCAIL-2 animation mode | `1.file` driving RGB, `3.file` mask (person 0 blue on black), `5.image` reference, `11.text` prompt, `23.noise_seed` |
+| `scail2-animate-multiview` | + extra reference views | adds `40/41/42.image` (side, back, close-up) |
+| `scail2-extend` | next chunk from the previous one | adds `30.file` previous chunk; drop its first 5 frames when joining |
+| `scail2-replace(-multiview)` | replace the person in an existing video | `1.file` scene video, `3.file` mask blue on **white** |
+| `vace-depth` / `vace-depth-noref` | VACE depth control (+ reference) | `1.file` depth, `3.image` reference, `8.text` prompt, `4.unet_name` 14B or 1.3B |
+| `qwen-edit-turnaround` | Qwen-Image-Edit-2511 turnaround sheet | `1.image` concept art (full body), `8.prompt` |
+
+Resolution: 832×480 by default; for 720p set `20.inputs.width=1280`, `20.inputs.height=704` (multiples of 32). References should match the output aspect: pad with edge smear (`fillborders mode=smear`), not flat bars.
+
+## GPU session runbook
+
+Cost policy for occasional sessions (1–2 hours a week, irregular): **no persistent storage**. Network volumes bill per GB-hour from creation until deletion, and a stopped pod still bills its volume disk at a higher rate. So each session creates a pod, downloads weights (~80 GB for SCAIL-2 + VACE), works, then **terminates** it. At pod download speeds the re-download costs minutes of GPU time, less than a month of idle storage. Revisit if sessions become frequent.
+
+1. Agree on GPU, price, duration and cap in chat. Claude creates the pod only after an explicit go.
+2. Official ComfyUI template, container disk ≥150 GB, CUDA floor pinned. Prefer RTX PRO 6000 96 GB (no offloading at fp16); compare a 48 GB A40/A6000 later for cost per second.
+3. Inside the pod: arm a stop timer, e.g. `nohup sh -c 'sleep 2h; runpodctl pod stop $RUNPOD_POD_ID' >/dev/null 2>&1 &` (REST has no stop-timer field), then run `bash pod/setup-models.sh all`.
+4. Export API workflows, then run the benchmark with `yarn comfy:run`.
+5. Download results (automatic), then **terminate** the pod and confirm with a fresh read that it is gone.
+
+The template's proxy needs the `COMFYUI_PASSWORD` set at pod creation. Keep sessions short anyway.
+
+## First-session experiment plan
+
+1. SCAIL-2 e2e: b1 `driving.mp4` + `driving_mask_e2e.mp4` + identity, 3 seeds, 8-step Lightx2v and 40-step base.
+2. SCAIL-2 pose-driven: b1 `rendered_v2.mp4` + `rendered_mask_v2.mp4`, same seeds.
+3. b3 (overhead hands) with the better mode.
+4. VACE 14B depth + identity reference on b2 (orbit): camera adherence. VACE 1.3B for speed.
+5. For every run: wall time → cost per generated second; pose metrics with `yarn pose:analyze --role candidate` against each shot's `ground-truth.json`.
+
+## Session 1 findings (6 December 2026, RTX PRO 6000 96 GB, $2.69/h)
+
+Full table in [RESULTS_LOG.md](RESULTS_LOG.md); curated clips in `../../videos/neural-video-studio/highlights/2026-12-06/index.html`.
+
+- **SCAIL-2 e2e (our RGB render + mask), 6-step Lightx2v:** about 55 s and $0.04 per 5 s clip. Angle error 2.3–3.3° (Kling: 3.1–4.6° at $0.35), strong identity. The 40-step base costs 11× more with no visible gain. Pose-capsule mode tracks worse (3.9–4.7°), so e2e is the default.
+- **VACE 14B + CausVid, 4 steps, depth only:** 48 s, $0.036; best accuracy (0.019 / 2.6°), follows the orbit camera and builds a full studio from the prompt. Outfit carries over from the reference, the face does not.
+- **Two-pass (VACE scene + SCAIL-2 replacement):** about $0.08 per 5 s; camera, scene and exact identity together.
+- **Chunking:** a second chunk continued from the first's last 5 frames joins with no visible seam (10 s tested).
+- **Two performers:** per-person mask colors (blue/red) keep identity and motion separate. Use a shared backdrop in the reference.
+- **Multi-view references:** no visible effect at a ±15° orbit; test with larger turns.
+- **Qwen-Image-Edit-2511** makes a usable 4-view turnaround from a full-body concept image in about 50 s; from a face close-up it invents the outfit.
+- **Style prompts with 4-step CausVid are ignored** (generic CG look); see the 20-step retry in the log.
+- **Faces at 480p full body are about 30 px tall and come out vague; 720p fixes it at ~4× cost** (236 s, $0.18). Try a face-detail pass as the cheaper alternative.
+- **The proxy's flaws transfer:** the Mixamo rig's flared elbows, bent wrists and muscular build show up in the output. Fix them in the animation layer before rendering.
+- **15 s in three chunks** also joins cleanly (seams 4.1 vs 3.0 typical frame change); the face softens slightly by the third chunk.
+- **At a 90° orbit, multi-view references matter:** front-only leaks background from the driving render and loses stability side-on; front + side + back + close-up stays clean.
+- **Arm fix:** the procedural arms used the knees' forward IK pole. Relaxed targets with a backward pole (`src/animation/skinnedMotion.ts`) remove the flared, flexed look in the output too; tracking unchanged.
+- **Medium framing** gives a recognizable face at 480p cost; the gaze reads slightly downward (camera at chest height).
+- **Stylized looks need the full sampler:** anime without the speed LoRA (20 steps, cfg 5, ~$0.23 per clip) is genuinely cel-shaded.
+- **Qwen two-image edit:** refer to inputs as "Picture 1/2" in the prompt; with "image 1/2" it duplicated one person.
+- Setup: ~80 GB of weights in 336 s; the first job after a model switch spends extra time loading.

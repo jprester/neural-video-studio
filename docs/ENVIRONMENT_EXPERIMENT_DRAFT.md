@@ -2,7 +2,9 @@
 
 Purpose: determine whether the approved fictional burgundy instructor can follow the existing procedural motion while retaining an intentionally specified studio, lighting and composition. This is a new environment-feasibility question. Single-actor motion precision remains imperfect; the prior repeatability gate stays 1/3.
 
-No new paid requests, budget approval or approved photorealistic studio keyframe exist for this draft. It is not a submission-ready plan.
+A separate image-only experiment has now completed: three local candidates and two explicitly approved Fal Nano Banana 2 images ($0.16 implied against a $0.20 cap, zero retries). Fal substantially improved appearance/room conditioning, but both images fail the strict performer registration/scale gate. See [keyframe results](STUDIO_KEYFRAMES.md). No approved studio-video input or video budget exists; this remains a video-experiment draft.
+
+The proposed tighter-crop/annotated-guide correction has now also been tested under a separate one-image $0.10 approval: implied cost $0.08, zero retries, result no-go. It reduced body size but overshot position and undershot the height range. See [correction findings](STUDIO_CORRECTION.md). The next proposed offline investigation is deterministic layout construction, not another automatic prompt-only repair or a video submission.
 
 ## Prepared inputs
 
@@ -11,6 +13,8 @@ The [composition proxy](../../../videos/neural-video-studio/lateral-calibration-
 These are geometry/lighting guides. Jeniffer's appearance is not the approved output identity. The approved burgundy instructor and the exact previously validated five-second procedural motion remain the intended identity/motion inputs.
 
 ## Next offline work
+
+The capability probe below has been performed. The next correction should explicitly prioritize the composition proxy's performer location/scale and avoid copying the full-body identity image's larger centered framing. A tightly cropped identity reference or an annotated target layout is a prospective variable to test, not a proven fix. Preserve current failures; do not silently loosen the image criteria or proceed to video. Any additional Fal correction request needs a new exact input plan and budget. No model download was required for the approved cloud follow-up.
 
 Discover the available local image workflow's reference-image/composition conditioning before generating a target image; do not assume text-only generation can preserve the approved identity or exact layout. Prepare a photorealistic candidate matching the existing camera, initial pose, body scale and floor contact. Preserve the burgundy outfit, hairstyle and fictional adult identity. Use the existing simple studio, floor–wall boundary, visible window frames and light direction; no mirrors or additional performers.
 
