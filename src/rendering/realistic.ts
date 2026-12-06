@@ -6,6 +6,15 @@ import { nativeMotion, proceduralMotion } from "../animation/skinnedMotion";
 import { frameTime } from "../timeline/time";
 import type { SkeletonFrame } from "../evaluation/types";
 import { evaluateDance } from "../animation/stepTouch";
+import {
+  createScailSkeleton,
+  depthMaterial,
+  flatMaterial,
+  orbitAngle,
+  personColors,
+  scailSlots,
+  type PassName,
+} from "./passes";
 export interface ReferenceOptions {
   character: string;
   animation: string;
@@ -15,6 +24,9 @@ export interface ReferenceOptions {
   frames: number;
   bpm: number;
   fitModes?: Array<"native" | "procedural">;
+  /** Static camera (default) or a smooth azimuth arc of orbitDegrees. */
+  cameraPath?: "static" | "orbit";
+  orbitDegrees?: number;
 }
 export async function createRealisticRenderer(
   canvas: HTMLCanvasElement,
@@ -95,8 +107,81 @@ export async function createRealisticRenderer(
     camera.position.z = center.z + (camera.position.z - center.z) * factor;
     camera.updateMatrixWorld(true);
   }
+  const baseOffset = camera.position.clone().sub(center);
+  const duration = options.frames / options.fps;
+  function placeCamera(frame: number) {
+    const angle =
+      options.cameraPath === "orbit"
+        ? orbitAngle(
+            frameTime(frame, options.fps),
+            duration,
+            options.orbitDegrees ?? 30,
+          )
+        : 0;
+    camera.position
+      .copy(baseOffset)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), angle)
+      .add(center);
+    camera.lookAt(center);
+    camera.updateMatrixWorld(true);
+  }
+  // Control passes: same character state and camera, different shading.
+  const studioObjects = scene.children.filter((o) => o !== character.group);
+  const background = scene.background;
+  const black = new THREE.Color(0, 0, 0);
+  const maskMaterial = flatMaterial(personColors[0]!);
+  const toCamera = center.distanceTo(camera.position);
+  const depthPass = depthMaterial(
+    Math.max(0.1, toCamera - size.z * 2),
+    toCamera + 12,
+  );
+  const skeletonScene = new THREE.Scene();
+  skeletonScene.background = black;
+  const skeleton = createScailSkeleton(0, 1);
+  skeletonScene.add(skeleton.group);
+  function scailPoints() {
+    const p = (j: keyof typeof character.bones) =>
+      character.bones[j]!.getWorldPosition(new THREE.Vector3());
+    return scailSlots.map((slot) => {
+      if (slot !== "headCenter") return p(slot);
+      const head = p("head");
+      return character.bones.headTop ? head.lerp(p("headTop"), 0.25) : head;
+    });
+  }
+  function renderPass(
+    frame: number,
+    mode: "native" | "procedural",
+    pass: PassName,
+  ) {
+    if (pass === "rgb") return render(frame, mode);
+    evaluate(frame, mode);
+    placeCamera(frame);
+    if (pass === "scailPose" || pass === "scailPoseMask") {
+      skeleton.update(
+        scailPoints(),
+        camera,
+        pass === "scailPose" ? "shaded" : "flat",
+      );
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.render(skeletonScene, camera);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      return null;
+    }
+    const hidden = pass === "mask" ? studioObjects : [];
+    for (const o of hidden) o.visible = false;
+    scene.background = black;
+    scene.overrideMaterial = pass === "mask" ? maskMaterial : depthPass;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.render(scene, camera);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    scene.overrideMaterial = null;
+    scene.background = background;
+    for (const o of hidden) o.visible = true;
+    return null;
+  }
   function render(frame: number, mode: "native" | "procedural"): SkeletonFrame {
     evaluate(frame, mode);
+    placeCamera(frame);
     const box = new THREE.Box3().setFromObject(character.group, true);
     const values: SkeletonFrame["joints"] = {};
     for (const joint of joints) {
@@ -144,6 +229,7 @@ export async function createRealisticRenderer(
   }
   return {
     render,
+    renderPass,
     info: {
       ...character.info,
       clipName: clip.name,
@@ -156,6 +242,14 @@ export async function createRealisticRenderer(
         aspect: camera.aspect,
         near: camera.near,
         far: camera.far,
+        path: options.cameraPath ?? "static",
+        orbitDegrees:
+          options.cameraPath === "orbit" ? (options.orbitDegrees ?? 30) : 0,
+        depthRange: {
+          near: depthPass.uniforms.near!.value,
+          far: depthPass.uniforms.far!.value,
+          encoding: "inverse depth, white = near",
+        },
       },
       motionEnvelope: { min: bounds.min.toArray(), max: bounds.max.toArray() },
     },

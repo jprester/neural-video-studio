@@ -2,6 +2,16 @@
 
 Code-first filmmaking: deterministic 3D previsualization followed by optional generative video rendering.
 
+**Current direction (December 2026):** open video models on rented GPUs, driven by exact control passes (mask, depth, 3D pose) rendered from the code-authored scene. See [open-model research](docs/OPEN_MODELS.md) and the [results log](docs/RESULTS_LOG.md). Quick start:
+
+```sh
+yarn export:passes                    # rgb/mask/depth/SCAIL pose passes, 832x480, 16 fps, 81 frames
+yarn export:passes --camera orbit     # same, with a 30-degree eased orbit
+yarn comfy:run --server URL --workflow workflows/X.api.json ...   # run on a ComfyUI pod
+```
+
+The Kling/Fal experiment sections below are historical and remain reproducible.
+
 ## Setup and preview
 
 Milestone 1 is implemented with React, Vite, strict TypeScript and Three.js. Use Node.js 22.20+ and Yarn; FFmpeg and ffprobe must be on PATH for export.

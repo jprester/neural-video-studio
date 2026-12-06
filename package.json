@@ -36,6 +36,8 @@
     "pose:analyze": "tsx scripts/analyze-pose.ts",
     "report:realistic": "tsx scripts/report-realistic.ts",
     "check:glb": "tsx scripts/check-glb.ts",
-    "controlled:plan": "tsx scripts/prepare-controlled-motion.ts"
+    "controlled:plan": "tsx scripts/prepare-controlled-motion.ts",
+    "export:passes": "tsx scripts/export-passes.ts",
+    "comfy:run": "tsx scripts/comfy-run.ts"
   }
 }

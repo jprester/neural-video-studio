@@ -1,5 +1,7 @@
 # Roadmap
 
+**Direction change, 6 December 2026:** focus on open models on rented GPUs, conditioned on exact render passes from the engine, with lighter reproducible-experiment rigor. M3's render passes (masks, depth, projected joints) are pulled forward as the control inputs. See [OPEN_MODELS.md](OPEN_MODELS.md). Milestones below are kept for history.
+
 Current status: M1 validated. The original M2 mannequin experiment was no-go because Kling could not detect a complete upper body; its ordinary I2V output remains preserved. See docs/M2_EXPERIMENT.md.
 
 The approved realistic-proxy experiment completed two one-shot Kling Motion Control jobs with zero retries. Procedural step-touch passes every numeric criterion and provisional visual review, supporting single-actor feasibility. Native Jumping Jacks passes numerically but fails visual acceptance because overhead hands are cropped. Human playback acceptance and single-actor repeatability remain unresolved; M3 stays deferred. See [controlled results](CONTROLLED_MOTION_RESULTS.md). The reference exports are documented in [realistic-proxy validation](REALISTIC_PROXY_VALIDATION.md).

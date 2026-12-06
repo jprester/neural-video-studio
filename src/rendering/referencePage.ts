@@ -1,5 +1,6 @@
 import { createRealisticRenderer, type ReferenceOptions } from "./realistic";
 import type { SkeletonFrame } from "../evaluation/types";
+import type { PassName } from "./passes";
 declare global {
   interface Window {
     reference?: {
@@ -8,6 +9,11 @@ declare global {
         frame: number,
         mode: "native" | "procedural",
       ): { png: string; skeleton: SkeletonFrame };
+      renderPass(
+        frame: number,
+        mode: "native" | "procedural",
+        pass: PassName,
+      ): { png: string; skeleton: SkeletonFrame | null };
     };
   }
 }
@@ -22,6 +28,15 @@ window.reference = {
   },
   render(frame, mode) {
     const skeleton = engine.render(frame, mode);
+    return {
+      png: (document.getElementById("capture") as HTMLCanvasElement).toDataURL(
+        "image/png",
+      ),
+      skeleton,
+    };
+  },
+  renderPass(frame, mode, pass) {
+    const skeleton = engine.renderPass(frame, mode, pass);
     return {
       png: (document.getElementById("capture") as HTMLCanvasElement).toDataURL(
         "image/png",
