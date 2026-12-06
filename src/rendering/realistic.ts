@@ -1,0 +1,163 @@
+import * as THREE from "three";
+import { createStudio } from "../scenes/studio";
+import { loadRig, normalizedCharacter, bindClip } from "../characters/skinned";
+import { joints } from "../characters/boneMap";
+import { nativeMotion, proceduralMotion } from "../animation/skinnedMotion";
+import { frameTime } from "../timeline/time";
+import type { SkeletonFrame } from "../evaluation/types";
+import { evaluateDance } from "../animation/stepTouch";
+export interface ReferenceOptions {
+  character: string;
+  animation: string;
+  width: number;
+  height: number;
+  fps: number;
+  frames: number;
+  bpm: number;
+  fitModes?: Array<"native" | "procedural">;
+}
+export async function createRealisticRenderer(
+  canvas: HTMLCanvasElement,
+  options: ReferenceOptions,
+) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+  renderer.setSize(options.width, options.height, false);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = createStudio();
+  const character = normalizedCharacter(await loadRig(options.character));
+  scene.add(character.group);
+  const source = await loadRig(options.animation);
+  const sourceClip = source.clips[0];
+  if (!sourceClip || sourceClip.duration < 0.1)
+    throw new Error("Animation is a static pose, not a motion clip");
+  const clip = bindClip(character, source, sourceClip);
+  const native = nativeMotion(character, clip),
+    procedural = proceduralMotion(character);
+  const evaluate = (frame: number, mode: "native" | "procedural") => {
+    const time = frameTime(frame, options.fps);
+    if (mode === "native") native(time);
+    else procedural(time, options.bpm);
+  };
+  const bounds = new THREE.Box3().makeEmpty();
+  const sampleBoxes: THREE.Box3[] = [];
+  // Fit one stationary camera to BOTH complete motion envelopes, including hair,
+  // hands and feet. Never fit separately per frame or hide out-of-frame joints.
+  for (const mode of options.fitModes || (["native", "procedural"] as const))
+    for (let frame = 0; frame < options.frames; frame++) {
+      evaluate(frame, mode);
+      const box = new THREE.Box3().setFromObject(character.group, true);
+      sampleBoxes.push(box);
+      bounds.union(box);
+    }
+  const center = bounds.getCenter(new THREE.Vector3()),
+    size = bounds.getSize(new THREE.Vector3());
+  const camera = new THREE.PerspectiveCamera(
+    32,
+    options.width / options.height,
+    0.1,
+    50,
+  );
+  const distance =
+    Math.max(
+      size.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.83),
+      size.x /
+        (2 *
+          Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+          camera.aspect *
+          0.85),
+    ) +
+    size.z / 2;
+  camera.position.set(center.x, center.y, center.z + distance);
+  camera.lookAt(center);
+  camera.updateMatrixWorld(true);
+  // Refine from actual sampled bounds, instead of combining the nearest depth
+  // of one pose with the height of another. Keep a shared 85% envelope margin.
+  for (let iteration = 0; iteration < 6; iteration++) {
+    let vertical = 0,
+      horizontal = 0;
+    for (const box of sampleBoxes)
+      for (const x of [box.min.x, box.max.x])
+        for (const y of [box.min.y, box.max.y])
+          for (const z of [box.min.z, box.max.z]) {
+            const p = new THREE.Vector3(x, y, z).project(camera);
+            vertical = Math.max(vertical, Math.abs(p.y));
+            horizontal = Math.max(horizontal, Math.abs(p.x));
+          }
+    const factor = Math.max(vertical / 0.85, horizontal / 0.9);
+    camera.position.z = center.z + (camera.position.z - center.z) * factor;
+    camera.updateMatrixWorld(true);
+  }
+  function render(frame: number, mode: "native" | "procedural"): SkeletonFrame {
+    evaluate(frame, mode);
+    const box = new THREE.Box3().setFromObject(character.group, true);
+    const values: SkeletonFrame["joints"] = {};
+    for (const joint of joints) {
+      const bone = character.bones[joint];
+      if (!bone) continue;
+      const world = bone.getWorldPosition(new THREE.Vector3());
+      const p = world.clone().project(camera);
+      values[joint] = {
+        world: world.toArray(),
+        image: [(p.x + 1) / 2, (1 - p.y) / 2, p.z],
+      };
+    }
+    let minY = Infinity,
+      maxY = -Infinity;
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) {
+          const p = new THREE.Vector3(x, y, z).project(camera);
+          minY = Math.min(minY, (1 - p.y) / 2);
+          maxY = Math.max(maxY, (1 - p.y) / 2);
+        }
+    renderer.render(scene, camera);
+    const pose =
+      mode === "procedural"
+        ? evaluateDance(frameTime(frame, options.fps), options.bpm)
+        : null;
+    return {
+      frame,
+      time: frameTime(frame, options.fps),
+      joints: values,
+      bounds: { min: box.min.toArray(), max: box.max.toArray() },
+      occupancy: maxY - minY,
+      floorMin: box.min.y,
+      ...(pose
+        ? {
+            footContacts: {
+              left: pose.left[1] < 1e-10,
+              right: pose.right[1] < 1e-10,
+              source:
+                "Explicit procedural foot targets, not pose-detector inference",
+            },
+          }
+        : {}),
+    };
+  }
+  return {
+    render,
+    info: {
+      ...character.info,
+      clipName: clip.name,
+      clipDuration: clip.duration,
+      clipTracks: clip.tracks.length,
+      camera: {
+        position: camera.position.toArray(),
+        target: center.toArray(),
+        fov: camera.fov,
+        aspect: camera.aspect,
+        near: camera.near,
+        far: camera.far,
+      },
+      motionEnvelope: { min: bounds.min.toArray(), max: bounds.max.toArray() },
+    },
+  };
+}

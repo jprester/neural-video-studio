@@ -1,0 +1,11 @@
+{
+  "id": "aerobics-poc",
+  "fps": 30,
+  "resolution": [1280, 720],
+  "durationSeconds": 5,
+  "bpm": 126,
+  "bpmStatus": "illustrative",
+  "scene": "sunlit-studio",
+  "actors": [{"id": "proxy-01", "position": [0, 0, 0], "rig": "humanoid-proxy"}],
+  "shots": [{"id": "shot-01", "startFrame": 0, "endFrameExclusive": 150, "camera": "wide-front", "choreography": "step-touch"}]
+}

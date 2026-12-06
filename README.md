@@ -1,0 +1,191 @@
+# Neural Video Studio
+
+Code-first filmmaking: deterministic 3D previsualization followed by optional generative video rendering.
+
+## Setup and preview
+
+Milestone 1 is implemented with React, Vite, strict TypeScript and Three.js. Use Node.js 22.20+ and Yarn; FFmpeg and ffprobe must be on PATH for export.
+
+```sh
+yarn install --frozen-lockfile
+yarn dev
+```
+
+Open the localhost URL printed by Vite. Play/pause, scrub individual frames, restart, change tempo (40–240 BPM), or choose fixed wide / gentle orbit. The default is 1280×720, 30 FPS, five seconds at an illustrative 126 BPM. The original eight-beat phrase loops; five seconds includes 10.5 beats.
+
+## Export and validation
+
+```sh
+yarn build
+yarn test
+yarn check:preview
+yarn export
+```
+
+Export uses installed Google Chrome on macOS, or Playwright Chromium elsewhere (`yarn playwright install chromium` if needed). Set `CHROMIUM_PATH` to an alternative browser executable. Browser checks require permission to launch a browser and bind a localhost port.
+
+`yarn export` creates a fresh timestamped folder under `../../videos/neural-video-studio` containing `reference.mp4`, 150 numbered PNGs, a preview screenshot, and `manifest.json`. It renders frames **0–149** at `t = frame / 30`, encodes H.264/yuv420p with FFmpeg, checks the result with ffprobe, and verifies exact PNG hashes after out-of-order recapture of frames 0, 75 and 149. An error exits nonzero. No files are overwritten.
+
+```sh
+yarn export --width 1920 --height 1080 --fps 24 --duration 5 --bpm 110 --camera gentle-orbit --output /tmp/neural-video-studio
+```
+
+Dimensions must be positive even integers; duration must span a whole number of frames. `OUTPUT_ROOT` also overrides the output base directory. Environment variables must be exported in your shell; `.env.example` documents future asset/provider settings and is not automatically loaded by the CLI. Shared assets remain reserved at `../../assets`; none are needed for M1.
+
+Production defaults live in [production.json](productions/aerobics/production.json). This milestone supports the single studio, origin-positioned actor and single shot in that file. CLI options override capture settings; interactive preview changes are not persisted to it.
+
+## Design and limits
+
+Scene, character, animation, camera, timeline, rendering and UI modules remain separate. Preview and export share the same pure time-based pose and camera evaluation. Preview uses wall time only to select an integer frame; offline capture explicitly requests every frame and never uses animation-frame stepping. Coordinates are meters, Y up, with the actor facing +Z. Foot targets keep the support sole at floor height, a smooth arc lifts the moving foot, and two-segment leg IK preserves leg lengths.
+
+All M1 geometry, materials and choreography are authored procedurally in this project. The fictional adult proxy is about 1.75 m tall; no downloaded assets or external performer references were used for M1. This is a simple previsualization mannequin, without skinned meshes, facial animation, audio or mirrors. Pixel hashes demonstrate determinism on the same browser/GPU, not bit-identical rendering across different machines.
+
+See [M1 validation](docs/M1_VALIDATION.md) for the artifact and checks. M2 requires an approved reference and explicit budget authorization before paid requests.
+
+## M2: offline motion-transfer experiment
+
+The offline `yarn experiment` CLI prepares a comparison of ordinary Kling image-to-video and Kling motion control through Fal. It makes **no network calls**, uploads nothing, and does not read API keys. A separate, Node-only `yarn experiment:fal` CLI runs explicitly approved jobs; credentials never enter the frontend.
+
+```sh
+yarn experiment prepare \
+  --video ../../videos/neural-video-studio/reference-2026-12-06T13-17-49-707Z/reference.mp4 \
+  --image ../../productions/golden-hour-aerobics/references/01-instructor-burgundy.png \
+  --crop 610,0,340,941 \
+  --provenance 'Approved fictional adult instructor; user-selected reference and front-panel crop'
+```
+
+`--crop` is `x,y,width,height` in original image pixels; omit it for a single-view image. This crop was explicitly approved for the supplied character sheet. Preparation preserves the original, extracts the front full-body panel, scales/letterboxes it to 1280×720, and uses that identical image for both tests. It also copies the untouched proxy clip and its adjacent M1 manifest if present. Media stays outside the repository. `--output` / `OUTPUT_ROOT` select the output base directory.
+
+The new folder contains `plan.json`, `requests/*.json`, `MANUAL.md`, `scorecard.json`, `proxy-contact.png` and `inputs/`. Review the image and plan before requesting budget approval. Request URL placeholders are intentionally nonfunctional. `MANUAL.md` explains manual submission after approval, raw-result preservation, import, scoring and comparison.
+
+```sh
+yarn experiment import --experiment /absolute/experiment/path --kind image-to-video --take /absolute/raw-i2v.mp4 --request-id PROVIDER_REQUEST_ID
+yarn experiment import --experiment /absolute/experiment/path --kind motion-control --take /absolute/raw-motion.mp4 --request-id PROVIDER_REQUEST_ID
+yarn experiment report --experiment /absolute/experiment/path
+yarn check:experiment
+```
+
+Imports are exclusive, retain raw bytes and metadata, and never submit generation. Reporting compares the proxy and available takes left-to-right; the review JSON lists the actual panel order. Edit the scorecard after watching the actual takes, then rerun the report. Unknown scores and actual costs remain null. The gate remains pending until both takes are reviewed, unless motion control has a terminal provider failure, which records no-go. `check:experiment` uses clearly identified synthetic fixtures in a temporary directory to test the pipeline; it is not neural validation.
+
+See [M2 experiment status](docs/M2_EXPERIMENT.md) for current provider constraints, pricing, the prepared pack and remaining work.
+
+The first approved run is **no-go**: Kling rejected the mannequin clip with “No complete upper body detected.” Ordinary I2V completed, but its sampled movement does not track the proxy precisely. The experiment folder contains the untouched I2V take, a proxy/I2V comparison, provider metadata and a provisional review. M3 remains gated on a convincing motion-transfer result.
+
+## Approved Fal jobs
+
+This chat authorized exactly two five-second takes with a US$1 total cap and zero retries. The experiment's external `approval.json` records that approval and the SHA-256 of its exact `plan.json`. Submission validates the plan, hashes, prices and budget, then persistently records the attempt before generation. A second submission for the same pack is blocked. A new pack is not authorization for more paid work.
+
+```sh
+# Requires a new explicit user approval matching that experiment's plan.
+yarn experiment:fal submit --experiment /absolute/experiment/path --approval /absolute/approval.json --env-file /absolute/local.env
+
+# Safe to repeat: checks/downloads existing jobs, never submits generation.
+yarn experiment:fal collect --experiment /absolute/experiment/path --env-file /absolute/local.env
+```
+
+`--env-file` is optional if `FAL_KEY` is exported in the shell. Do not put keys in `VITE_*` variables, source files or command arguments. This run uses the existing sibling pipeline's environment file without copying it. The adapter blocks chargeable POST replays even if the SDK attempts a retry or backup host. An uncertain submission stays recorded and must be reconciled, never blindly retried.
+
+Inputs are uploaded once before the two submissions. Queue responses, request IDs, exact inputs, collection errors/results and untouched generated MP4s stay in the external experiment folder. Reported costs remain estimates until actual Fal billing is available. `yarn test` exercises the retry guard using mocked failures without spending.
+
+## Realistic humanoid references and local evaluation
+
+The original mannequin UI and M2 artifacts remain available. The new headless reference pipeline loads textured, skinned FBX or GLB characters, maps anatomical joints, samples native skeletal tracks at absolute times, and applies custom two-bone IK choreography. It uses the supplied `jeniffer.fbx` and `Jumping Jacks.fbx` by default. The user approved Jumping Jacks as the native exercise substitute because `Female Dance Pose.fbx` contains only a static pose. Native timing is preserved; procedural step-touch runs at 126 BPM.
+
+```sh
+yarn install --frozen-lockfile
+yarn export:realistic
+
+# Use the absolute run directory printed above for RUN.
+yarn pose:analyze --role reference --video RUN/native/reference.mp4 --truth RUN/native/ground-truth.json
+yarn pose:analyze --role reference --video RUN/procedural/reference.mp4 --truth RUN/procedural/ground-truth.json
+yarn report:realistic RUN
+
+# Additional close reference, leaving the matched-camera pair untouched:
+yarn export:realistic --mode procedural
+```
+
+Default external assets are under `../../assets` (override `ASSET_ROOT`). Default output is `../../videos/neural-video-studio` (override `OUTPUT_ROOT` or `--output`). Character/animation paths passed with `--character` and `--animation` are relative to the asset root. Each shot is exactly five seconds; `--width`, `--height` and integer `--fps` are configurable. Each export writes untouched RGB frames, MP4, a contact sheet, per-frame world/projected joints and explicit procedural contact states, manifests and deterministic recapture hashes. The default pair uses identical camera, studio and lighting. Selecting one mode fits a new stationary camera to that motion only; this deliberately differs from the matched pair's framing.
+
+MediaPipe runs locally in Chrome using the CPU/WASM delegate; the browser is restricted to localhost requests. Install its free model once, outside the repository:
+
+```sh
+mkdir -p ../../assets/models/mediapipe
+curl --fail --location https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task --output ../../assets/models/mediapipe/pose_landmarker_full.task
+```
+
+`pose:analyze` decodes every frame and reads actual presentation timestamps. It exports all landmarks/confidences, projected ground-truth overlays, original/overlay comparison video, synchronized contact sheet, metrics and a Markdown report. Reference mode verifies the video's hash against the ground-truth export and checks duration, encoding and frame count. Candidate mode evaluates an existing generated take without treating the reference's skeletal safety checks as validation of the generated body:
+
+```sh
+yarn pose:analyze --role candidate --video /absolute/generated.mp4 --truth RUN/procedural/ground-truth.json --output /absolute/new-analysis-folder
+```
+
+Metrics include confidence-filtered, torso-normalized and proportion-adjusted position errors, 2D elbow/knee angle errors, kinematic onset delay, a ±1 second phase-lag search, lateral pelvis travel and contact/sliding estimates. Missing values remain null. Ground-truth procedural support contacts are explicit; native mocap and RGB-only contact classification are approximate. Visual quality, identity and background review remain separate. MediaPipe success does not guarantee Kling compatibility or authorize paid work.
+
+The capture/detector pages are local development tools served by Vite; the production build and main UI retain the original mannequin preview. No full editor or additional UI was introduced.
+
+## Controlled realistic motion-transfer plan
+
+The approved experiment completed two Kling 2.6 Standard Motion Control jobs: validated common-camera Jumping Jacks and validated tighter-camera procedural step-touch, each using the identical approved burgundy instructor crop, prompt and model settings. One generation per reference, zero retries and no fallback endpoints. Provider billable units imply $0.70 total against the $1 cap; the invoice was not independently reconciled. This approval is exhausted and cannot authorize another generation.
+
+Procedural transfer passes every numeric criterion and provisional visual review. Native motion passes numerically but has cropped overhead hands. Human playback acceptance and repeatability remain pending; M3 stays deferred. See [controlled experiment results](docs/CONTROLLED_MOTION_RESULTS.md) for videos, metrics and experimental-condition differences.
+
+```sh
+yarn controlled:plan prepare
+yarn controlled:plan verify /absolute/controlled-experiment-directory
+```
+
+Preparation is offline: it verifies existing reference exports/preflight, copies exact media/ground truth/camera metadata and the preserved I2V baseline, pins the detector model and evaluation-code hashes, and writes read-only `plan.json`, `plan.sha256`, `PLAN.md` and input snapshots outside the repository. Verify rejects changed plan/input bytes or changed evaluation code. New budget approval must bind the exact plan hash before uploads or paid submission. The old `experiment:fal` CLI runs the original I2V/mannequin pair and must **not** be used for this new plan.
+
+The plan commits thresholds and interpretation before outputs are seen. Pose/kinematic metrics and photorealism/identity/anatomy/background review are separate. Historical I2V is a retrospective comparator with explicitly different endpoint, prompt and conditioning; it is not a new matched control. Two one-shot samples can show feasibility, not repeatability across random seeds. No automatic multi-actor or M3 progression follows.
+
+The Node-only controlled runner records a persistent submission reservation before any paid POST and blocks resubmission. Collection preserves provider responses and untouched outputs without generating. Local evaluation uses the pinned model and evaluator, compares actual timestamps against the corresponding ground truth, and creates unshifted review videos and contact sheets. Credentials stay in the local environment file.
+
+```sh
+# Collection is read-only at the provider; it never creates jobs.
+node --import tsx scripts/run-controlled-motion.ts collect /absolute/controlled-experiment-directory --env-file /absolute/local.env
+# Reuse existing analyses or run the local detector and produce review artifacts.
+node --import tsx scripts/evaluate-controlled-motion.ts /absolute/controlled-experiment-directory
+```
+
+`scripts/finalize-controlled-review.ts` records this particular experiment's provisional visual observations and reports; it is guarded by the exact plan hash and is not an automatic visual-quality scorer. Human playback approval remains separate.
+
+## Procedural repeatability experiment
+
+The approved repeatability batch completed two additional five-second procedural takes with zero retries. Provider units imply $0.70 against the $1 cap. Both requests used the exact previously successful image, motion video, prompt and endpoint settings; the original is included in the three-take review. Only **1/3 passes every numeric criterion**: new takes exceeded the 120% lateral-travel ceiling (122.3499% and 120.0291%). Pose/angle/timing criteria pass in all three. No environment, camera, choreography or model changes were included. See [repeatability results](docs/REPEATABILITY_EXPERIMENT.md).
+
+```sh
+# Offline preparation; never uploads, reads keys or generates.
+node --import tsx scripts/prepare-repeatability.ts prepare
+node --import tsx scripts/prepare-repeatability.ts verify /absolute/repeatability-directory
+```
+
+After explicit approval, the controlled runner also accepts this separate repeatability schema. Approval must bind its exact plan hash, two repeats and $1 cap. Its persistent batch reservation, two-file upload allowlist and transport retry guard apply to both new jobs. Collection uses the same `run-controlled-motion.ts collect` command. The original native/procedural plan remains verifiable and its prior approval remains exhausted.
+
+Evaluation used the unchanged local pose pipeline against the same procedural ground truth, retaining each scheduled take and reporting failures rather than replacing them. The plan preregisters image-bound diagnostics for all three takes plus separate human playback review. Three successes would support initial consistency; they would not establish a general success rate. Environment-control preparation and paid testing are subsequent, separate decisions.
+
+```sh
+# Local evaluation/reporting only; reuses completed analyses and never generates.
+node --import tsx scripts/evaluate-repeatability.ts /absolute/repeatability-directory
+```
+
+The resulting report includes all-frame image-bound diagnostics, synchronized four-panel video, overlays, contact sheets, metrics, three-take distributions, provider billable-unit evidence and duplicate-frame screening. All three pass provisional sampled visual review; human playback approval remains pending. `scripts/finalize-repeatability-review.ts` contains observations tied to this exact plan hash, not a generic visual scorer. Post-hoc lateral-scale sensitivity is labeled separately and does not change preregistered failures. Audit this measurement offline before spending on the next experiment; this batch authorizes no further generations.
+
+## Offline lateral measurement calibration
+
+Calibration is complete with six local five-second Mixamo clips (900 detected frames) plus ideal projected-joint controls, seeded pixel noise, missing peaks and initialization bias. It separates known world motion, projected/body-normalized travel and detector residuals. The baseline reproduces the original scene joints exactly. No paid calls or old-score changes were made. See [calibration findings](docs/LATERAL_CALIBRATION.md) and the [next studio-test draft](docs/ENVIRONMENT_EXPERIMENT_DRAFT.md).
+
+```sh
+# Render six local controls and analyze every frame; no keys/provider calls.
+node --import tsx scripts/calibrate-lateral.ts run
+# Reuse the printed run directory to produce the report and composition guide.
+node --import tsx scripts/report-lateral-calibration.ts /absolute/calibration-directory
+# Recompute analysis summaries from saved detector outputs, without new renders:
+node --import tsx scripts/calibrate-lateral.ts report /absolute/calibration-directory
+node --import tsx scripts/report-lateral-calibration.ts /absolute/calibration-directory
+```
+
+Capture uses local Chrome/Three.js and FFmpeg; the unchanged local MediaPipe pipeline supplies overlays and confidence. The read-only protocol pins code, source asset, camera, model and input hashes. Calibration clips deliberately include root translation and altered body proportions as measurement controls; they are not new approved motion references. The calibration page is a headless development diagnostic, with no editor or production UI changes.
+
+The original first-torso score has measurable detector and body-proportion sensitivity. Median torso scaling fixes an injected first-frame bias but is not uniformly more accurate on rendered clips. Keep screen travel, torso scale, coverage and normalized travel separate in future plans; do not fit corrections to make old outputs pass. The original strict repeatability result remains 1/3. Offline studio composition materials are ready; no photorealistic target image or paid studio plan is approved yet.
+
+`yarn test` covers mapping, ambiguity rejection, IK reach/lengths, deterministic native seeks, timestamp/frame-rate differences, known delay, proportions, confidence, budget guards and measurement calibration. `yarn check:preview` and `yarn check:experiment` verify the preserved M1/M2 paths. Optional GLB conversion/validation commands and asset provenance are in [asset provenance](docs/ASSET_PROVENANCE.md). See [realistic-proxy validation](docs/REALISTIC_PROXY_VALIDATION.md) for the original outputs, measurements and framing decision.

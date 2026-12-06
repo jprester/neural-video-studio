@@ -1,0 +1,41 @@
+{
+  "name": "neural-video-studio",
+  "version": "1.0.0",
+  "dependencies": {
+    "@fal-ai/client": "^1.11.0",
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.65.2",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "export": "tsx scripts/export.ts",
+    "preview": "vite preview --host 127.0.0.1",
+    "check:preview": "tsx scripts/check-preview.ts",
+    "experiment": "tsx scripts/motion-transfer.ts",
+    "check:experiment": "tsx scripts/check-experiment.ts",
+    "experiment:fal": "tsx scripts/fal-experiment.ts",
+    "export:realistic": "tsx scripts/export-realistic.ts",
+    "pose:analyze": "tsx scripts/analyze-pose.ts",
+    "report:realistic": "tsx scripts/report-realistic.ts",
+    "check:glb": "tsx scripts/check-glb.ts",
+    "controlled:plan": "tsx scripts/prepare-controlled-motion.ts"
+  }
+}
