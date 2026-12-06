@@ -8,6 +8,7 @@ Code-first filmmaking: deterministic 3D previsualization followed by optional ge
 yarn export:passes                    # rgb/mask/depth/SCAIL pose passes, 832x480, 16 fps, 81 frames
 yarn export:passes --camera orbit     # same, with a 30-degree eased orbit
 yarn export:passes --framing medium   # waist-up camera on the same performance (larger face)
+yarn export:passes --animation animations/cmu/14_06.bvh --animation-start 1   # CMU mocap clip, see docs/MOTION_LIBRARY.md
 yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --upload 1.inputs.file=... # run a workflow on a ComfyUI pod
 yarn comfy:run --server URL --workflow workflows/X.api.json ...   # run on a ComfyUI pod
 ```

@@ -30,7 +30,7 @@ One command renders synchronized passes from the exact scene state (default 832�
 
 Conventions come from the SCAIL-Pose source (`NLFPoseExtract/nlf_render.py`, `render_3d/taichi_cylinder.py`, `TrackSam3/track.py`). Differences from upstream: no 2D face/hand/cheek overlay yet (we have finger bones, so hands can be added), and our real scene camera replaces NLF's assumed 55° camera. The head slot is Head→HeadTop at 25%. Each export also writes `ground-truth.json` (world/projected joints for the pose evaluator), `contact.png`, `manifest.json`, and a `scail/` folder with SCAIL's file names.
 
-`--camera orbit --orbit-degrees 30` adds an eased azimuth arc around the subject, for camera-adherence tests. `--framing medium` aims at the chest from 42% of the full distance (waist-up shot of the same performance). Long shots: export N = 81 + 76·k frames and cut chunks at 76-frame steps (5-frame overlap), see `scail2-extend`.
+`--camera orbit --orbit-degrees 30` adds an eased azimuth arc around the subject, for camera-adherence tests. `--framing medium` aims at the chest from 42% of the full distance with the camera near eye level (waist-up shot of the same performance). CMU motion capture (`.bvh`) is a drop-in `--animation`, see [MOTION_LIBRARY.md](MOTION_LIBRARY.md). Long shots: export N = 81 + 76·k frames and cut chunks at 76-frame steps (5-frame overlap), see `scail2-extend`.
 
 ## Benchmark set v1
 
@@ -102,7 +102,7 @@ Full table in [RESULTS_LOG.md](RESULTS_LOG.md); curated clips in `../../videos/n
 - **15 s in three chunks** also joins cleanly (seams 4.1 vs 3.0 typical frame change); the face softens slightly by the third chunk.
 - **At a 90° orbit, multi-view references matter:** front-only leaks background from the driving render and loses stability side-on; front + side + back + close-up stays clean.
 - **Arm fix:** the procedural arms used the knees' forward IK pole. Relaxed targets with a backward pole (`src/animation/skinnedMotion.ts`) remove the flared, flexed look in the output too; tracking unchanged.
-- **Medium framing** gives a recognizable face at 480p cost; the gaze reads slightly downward (camera at chest height).
+- **Medium framing** gives a recognizable face at 480p cost; the gaze read slightly downward with the camera at chest height. Fixed afterwards: the camera now sits near eye level and the medium-shot depth pass uses the envelope's real near distance (it was clamped to 0.1 m and almost black).
 - **Stylized looks need the full sampler:** anime without the speed LoRA (20 steps, cfg 5, ~$0.23 per clip) is genuinely cel-shaded.
 - **Qwen two-image edit:** refer to inputs as "Picture 1/2" in the prompt; with "image 1/2" it duplicated one person.
 - Setup: ~80 GB of weights in 336 s; the first job after a model switch spends extra time loading.
