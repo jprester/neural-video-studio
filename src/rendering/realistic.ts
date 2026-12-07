@@ -62,7 +62,8 @@ export async function createRealisticRenderer(
   // clips (Mixamo) bind natively.
   let native: (time: number) => void;
   let clip: { name: string; duration: number; tracks: unknown[] };
-  if (/\.bvh(?:\?|$)/i.test(options.animation)) {
+  const bvhClip = /\.bvh(?:\?|$)/i.test(options.animation);
+  if (bvhClip) {
     const bvh = await new BVHLoader().loadAsync(options.animation);
     clip = bvh.clip;
     native = bvhMotion(character, bvh, {
@@ -97,6 +98,17 @@ export async function createRealisticRenderer(
       sampleBoxes.push(box);
       bounds.union(box);
     }
+  // Retargeted motion is grounded from joint positions, which can't know how
+  // thick this character's body is: floor moves (bridges, side-lying) floated
+  // a few centimetres. Drop the whole performance so its lowest mesh point over
+  // the shot touches the floor. Standing clips already sit within a few
+  // millimetres, so they are left untouched.
+  if (bvhClip && Math.abs(bounds.min.y) > 0.02) {
+    const drop = new THREE.Vector3(0, -bounds.min.y, 0);
+    character.group.position.add(drop);
+    for (const box of sampleBoxes) box.translate(drop);
+    bounds.translate(drop);
+  }
   const center = bounds.getCenter(new THREE.Vector3()),
     size = bounds.getSize(new THREE.Vector3());
   const camera = new THREE.PerspectiveCamera(

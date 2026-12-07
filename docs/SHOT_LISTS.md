@@ -80,3 +80,11 @@ Routine v3 (`shots/golden-hour-v3.json`) covers 16 bars from the drop at 31.43 s
 The track ("Call on Me", radio mix) is the user's purchased copy. It stays outside the repository and is for private use only: publishing the video would need a sync licence. The choreography and shots are original and don't recreate the song's music video.
 
 Session-4 review: strict beat lock (one step per beat) made the opening moves look sluggish against the track. Energy matters more than exact phase, so the opening shots run at 1.1× (step-touch) and 1.0× (knee lifts). Hamstring curls (shots 5–6) lose the hands and blur, because the arms swing close to the body; they're due for replacement.
+
+## Floor moves
+
+Floor moves (`shots/golden-hour-v4.json`, s09–s10) need nothing special in the shot list:
+- **Facing:** the retargeter turns the torso normal toward the camera. When that normal is mostly vertical (lying on the back or front), it turns the hip axis toward the camera instead, which gives a side view.
+- **Grounding:** joints are grounded with per-joint flesh radii. The renderer then drops BVH performances so their lowest mesh point over the shot touches the floor, if it is more than 2 cm off. This also lowers standing moves by a few centimetres, because the old toe-joint grounding left the soles slightly above the floor.
+- **Camera:** the full-framing fit frames the whole motion envelope, so a lying figure gets a wide, low, side-on camera without extra settings.
+- **Kling:** generate floor clips in 16:9 from a start frame already on the mat (`start-frames/floor-*.png`). Otherwise half the clip is spent getting down.

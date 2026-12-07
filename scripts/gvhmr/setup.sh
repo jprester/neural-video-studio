@@ -2,7 +2,7 @@
 # GVHMR install on runpod/pytorch:2.2.0-py3.10-cuda12.1.1-devel-ubuntu22.04
 set -ex
 cd /workspace
-apt-get update -qq && apt-get install -y -qq ffmpeg > /dev/null
+apt-get update -qq && apt-get install -y -qq ffmpeg python3-tk > /dev/null  # demo.py imports tkinter
 git clone -q https://github.com/zju3dv/GVHMR
 cd GVHMR
 pip install -q -r requirements.txt

@@ -103,6 +103,6 @@ test("bars snap cuts to the nearest frame of each bar line, without drift", () =
 });
 
 test("checked-in shot lists are valid", () => {
-  for (const f of ["golden-hour-v1", "golden-hour-v2", "golden-hour-v3"])
+  for (const f of ["golden-hour-v1", "golden-hour-v2", "golden-hour-v3", "golden-hour-v4"])
     validateProduction(JSON.parse(readFileSync(`shots/${f}.json`, "utf8")) as Production);
 });
