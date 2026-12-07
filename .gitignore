@@ -14,3 +14,4 @@ outputs/
 *.webm
 *.glb
 *.fbx
+__pycache__/

@@ -35,6 +35,8 @@ The previs and the export share `src/timeline/shotList.ts`, so a frame in the ap
 }
 ```
 
+Medium shots automatically use waist-up references. SCAIL-2 takes its framing from the reference images, not the driving video (session 2). Give your own in `performer.referenceMedium` (front/side/back); otherwise the compiler crops the top 55% of each full-body view into `productions/<name>/refs/`. The close-up view is used as is.
+
 Per shot: `motion` (a CMU `.bvh` or Mixamo FBX), `start` (seconds into the clip; see [MOTION_LIBRARY.md](MOTION_LIBRARY.md) for good windows), `duration` (seconds in the edit), `framing` (`full` or `medium`), `camera` (`static` or `orbit` with `orbitDegrees`), `inPlace`, `action` (prompt text), and an optional `seed`.
 
 The prompt is `description, action, framing phrase, scene` plus a fixed quality sentence, shown per shot in the app.

@@ -37,6 +37,10 @@ export interface Production {
     description: string;
     /** Reference images under the media root (front required). */
     reference: Partial<Record<ViewName, string>> & { front: string };
+    /** Waist-up versions for medium shots. SCAIL-2 takes framing from the
+     * reference, so a medium shot needs medium references. Missing views are
+     * auto-cropped from `reference` by the compiler. */
+    referenceMedium?: Partial<Record<ViewName, string>>;
   };
   /** Backdrop/lighting sentence shared by every shot. */
   scene: string;
@@ -156,12 +160,19 @@ export function shotExportArgs(p: Production, shot: Shot) {
   ];
 }
 
-/** Rough GPU time per chunk from session 1 (RTX PRO 6000, 6-step SCAIL-2). */
+/** GPU time per chunk measured in session 2 (RTX PRO 6000, 6-step SCAIL-2):
+ * ~68 s single reference, ~80 s four views; 720p ~409 s (≈ pixels^1.8). */
 export function estimateGpu(p: Production, pricePerHour = 2.69) {
   // Attention cost grows faster than pixel count: 720p measured ~4.3x 480p.
   const pixels = (p.width * p.height) / (832 * 480);
-  const perChunk = (multiView(p) ? 160 : 55) * Math.pow(pixels, 1.8);
+  const perChunk = (multiView(p) ? 80 : 68) * Math.pow(pixels, 1.8);
   const count = p.shots.reduce((n, s) => n + chunks(s, p.fps).length, 0);
   const seconds = count * perChunk;
   return { chunks: count, seconds, usd: (seconds / 3600) * pricePerHour };
 }
+
+/** Views whose framing must match the shot (the close-up is framing-neutral). */
+export const FRAMED_VIEWS: ViewName[] = ["front", "side", "back"];
+/** Waist-up crop of a full-body reference: top 55% of the frame, centred,
+ * scaled back to the full size (assumes the figure spans the frame height). */
+export const MEDIUM_CROP = "crop=iw*0.55:ih*0.55:(iw-iw*0.55)/2:0";

@@ -42,6 +42,8 @@
     "comfy:batch": "tsx scripts/comfy-batch.ts",
     "shots:compile": "tsx scripts/compile-shots.ts",
     "shots:assemble": "tsx scripts/assemble-shots.ts",
-    "motion:library": "tsx scripts/motion-library.ts"
+    "motion:library": "tsx scripts/motion-library.ts",
+    "motion:from-smpl": "python3 scripts/smpl_to_bvh.py",
+    "test:py": "python3 -m unittest tests/test_smpl_to_bvh.py"
   }
 }

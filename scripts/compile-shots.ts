@@ -20,7 +20,11 @@ import {
   promptFor,
   shotExportArgs,
   validateProduction,
+  FRAMED_VIEWS,
+  MEDIUM_CROP,
   type Production,
+  type Shot,
+  type ViewName,
 } from "../src/timeline/shotList";
 import { ffmpeg, probe, writeJson } from "./lib/media";
 
@@ -34,7 +38,10 @@ const mediaRoot = path.resolve(process.env.MEDIA_ROOT || "../../videos/neural-vi
 const out = path.join(mediaRoot, "productions", name);
 await mkdir(path.join(out, "chunks"), { recursive: true });
 
-for (const view of Object.values(production.performer.reference))
+for (const view of [
+  ...Object.values(production.performer.reference),
+  ...Object.values(production.performer.referenceMedium ?? {}),
+])
   if (!existsSync(path.join(mediaRoot, view))) throw new Error(`Missing reference ${view}`);
 
 const manifestPath = path.join(out, "compile.json");
@@ -99,11 +106,34 @@ ffmpeg([
 // GPU session plan for comfy:batch.
 const mv = multiView(production);
 const ref = production.performer.reference;
-const references: Record<string, string> = { "5.inputs.image": path.join(mediaRoot, ref.front) };
-if (mv) {
-  references["40.inputs.image"] = path.join(mediaRoot, ref.side!);
-  references["41.inputs.image"] = path.join(mediaRoot, ref.back!);
-  references["42.inputs.image"] = path.join(mediaRoot, ref.closeup!);
+// SCAIL-2 takes framing from the reference images, so medium shots get
+// waist-up references: given ones, else auto-cropped from the full-body set.
+const mediumRefs: Partial<Record<ViewName, string>> = {};
+if (production.shots.some((s) => s.framing === "medium")) {
+  await mkdir(path.join(out, "refs"), { recursive: true });
+  for (const view of FRAMED_VIEWS) {
+    const source = ref[view];
+    if (!source) continue;
+    const given = production.performer.referenceMedium?.[view];
+    if (given) {
+      mediumRefs[view] = path.join(mediaRoot, given);
+      continue;
+    }
+    const target = path.join(out, "refs", `${view}-medium.png`);
+    ffmpeg(["-y", "-i", path.join(mediaRoot, source), "-vf", `${MEDIUM_CROP},scale=${production.width}:${production.height}`, target]);
+    mediumRefs[view] = target;
+  }
+}
+function referencesFor(shot: Shot) {
+  const view = (v: ViewName) =>
+    (shot.framing === "medium" && mediumRefs[v]) || path.join(mediaRoot, ref[v]!);
+  const r: Record<string, string> = { "5.inputs.image": view("front") };
+  if (mv) {
+    r["40.inputs.image"] = view("side");
+    r["41.inputs.image"] = view("back");
+    r["42.inputs.image"] = view("closeup");
+  }
+  return r;
 }
 const jobs = production.shots.flatMap((shot, i) =>
   shots[i]!.chunks.map((chunk) => {
@@ -112,7 +142,7 @@ const jobs = production.shots.flatMap((shot, i) =>
     return {
       label,
       workflow: `workflows/scail2-${first ? "animate" : "extend"}${mv ? "-multiview" : ""}.api.json`,
-      upload: { "1.inputs.file": chunk.rgb, "3.inputs.file": chunk.mask, ...references },
+      upload: { "1.inputs.file": chunk.rgb, "3.inputs.file": chunk.mask, ...referencesFor(shot) },
       set: {
         "11.inputs.text": promptFor(production, shot),
         "23.inputs.noise_seed": shot.seed ?? production.seed ?? 1,

@@ -44,3 +44,16 @@ The character keeps its own proportions. Not transferred: twist around a bone's 
 | Boxing | 2 | 13_17, 14_01 (cardio-boxing material) |
 
 Travelling dances (salsa, Indian dance) need `"inPlace": true` with a fixed camera. Mixamo's dance clips also work (`.fbx`), but they are mostly salsa, hip hop and breakdance rather than aerobics.
+
+## Motion from generated video
+
+For moves no library has (80s aerobics: grapevines, knee lifts, step-touch arm patterns), generate a short clip with any video model and extract the motion. Generated footage is original, so there is no rights question about the choreography.
+
+1. **Generate** (by hand, in Grok, Kling or Midjourney): full body head to toe with the feet always visible, a locked-off camera, one performer on a plain contrasting backdrop, fitted clothing, a front or three-quarter view, one move per clip, 5–10 s. Make several takes and keep the cleanest. Put them in `../../assets/motion-sources/`.
+2. **Extract** 3D motion on a GPU pod with a video-to-SMPL model. GVHMR is the first choice because its root and foot motion are grounded in the world; NLF is the fallback.
+3. **Convert:** `yarn motion:from-smpl hmr4d_results.pt ../../assets/animations/generated/grapevine-kling-1.bvh --fps 30`. The converter also reads `.npz` and AIST++ `.pkl` files (`--up z` for AMASS). It writes a BVH with CMU joint names, so no other code changes.
+4. **Check and use:** `yarn motion:library` adds the clip to the index under "Generated". Then name it in a shot list like any CMU clip.
+
+The converter is tested with `yarn test:py` and with a synthetic jumping-jack clip (`animations/generated/test-synthetic-jacks.bvh`) that renders correctly on the instructor rig. Steps 1 and 2 are untested so far.
+
+**Prerequisite for step 2:** GVHMR and NLF need the SMPL/SMPL-X body model files. These require a free registration at the SMPL project site, under a non-commercial license. Check the terms before registering. Only the user can do this, and the files must stay outside the repo.

@@ -14,6 +14,8 @@ import { ffmpeg } from "./lib/media";
 
 const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");
 const library = path.join(assetRoot, "animations/cmu");
+// Clips converted from generated video (scripts/smpl_to_bvh.py) live beside CMU.
+const generated = path.join(assetRoot, "animations/generated");
 const out = path.resolve(process.env.MEDIA_ROOT || "../../videos/neural-video-studio", "motion-library");
 const sheets = path.join(out, "cmu-overview");
 await mkdir(sheets, { recursive: true });
@@ -42,15 +44,21 @@ for (const line of index.split(/\r?\n/)) {
   if (m) descriptions.set(m[1]!, m[2]!.trim() === "Unknown" ? `${subject}` : m[2]!.trim());
 }
 
-const clips = (await readdir(library)).filter((f) => f.endsWith(".bvh")).map((f) => f.slice(0, -4)).sort();
-const entries: Array<{ clip: string; seconds: number; description: string; group: string }> = [];
-for (const clip of clips) {
-  const head = (await readFile(path.join(library, `${clip}.bvh`), "utf8")).slice(0, 400_000);
+const bvhIn = async (dir: string) =>
+  existsSync(dir) ? (await readdir(dir)).filter((f) => f.endsWith(".bvh")).map((f) => f.slice(0, -4)).sort() : [];
+const sources = [
+  ...(await bvhIn(generated)).map((clip) => ({ clip, dir: generated, folder: "generated" })),
+  ...(await bvhIn(library)).map((clip) => ({ clip, dir: library, folder: "cmu" })),
+];
+const entries: Array<{ clip: string; seconds: number; description: string; group: string; folder: string }> = [];
+for (const { clip, dir: clipDir, folder } of sources) {
+  const head = (await readFile(path.join(clipDir, `${clip}.bvh`), "utf8")).slice(0, 400_000);
   const frames = Number(/Frames:\s*(\d+)/.exec(head)?.[1]);
   const frameTime = Number(/Frame Time:\s*([\d.]+)/.exec(head)?.[1]);
   const seconds = frames * frameTime;
-  const description = descriptions.get(clip) ?? "";
-  entries.push({ clip, seconds, description, group: category(description) });
+  const description =
+    folder === "generated" ? `from generated video: ${clip.replace(/[-_]/g, " ")}` : (descriptions.get(clip) ?? "");
+  entries.push({ clip, seconds, description, group: folder === "generated" ? "Generated (video-to-motion)" : category(description), folder });
   const sheet = path.join(sheets, `${clip}.png`);
   if (existsSync(sheet)) continue;
   // Long clips: first 60 s only, so a sheet stays readable.
@@ -58,7 +66,7 @@ for (const clip of clips) {
   const tmp = path.join(out, ".tmp");
   const r = spawnSync(
     "yarn",
-    ["-s", "tsx", "scripts/export-passes.ts", "--mode", "native", "--animation", `animations/cmu/${clip}.bvh`,
+    ["-s", "tsx", "scripts/export-passes.ts", "--mode", "native", "--animation", `animations/${folder}/${clip}.bvh`,
       "--passes", "rgb", "--fps", "2", "--frames", String(count), "--width", "256", "--height", "256",
       "--label", clip, "--output", tmp],
     { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
@@ -82,9 +90,9 @@ const html = `<!doctype html><meta charset=utf-8><title>Motion library</title>
 h2{font-size:16px;margin:28px 0 6px}h3{font-size:14px;margin:22px 0 6px}nav a{color:#7dd;margin-right:14px}code{color:#7dd}</style>
 <h1>CMU motion library on the instructor rig</h1>
 <p>${entries.length} clips. Each tile is 0.5 s (2 fps), left to right, first 60 s. Tile 1 is the T-pose calibration frame: start shots ≥1 s in.
-In a shot list: <code>"motion": "animations/cmu/CLIP.bvh", "start": SECONDS</code>. Tile <i>n</i> (from 0) is at <i>n</i>/2 s.</p>
+In a shot list: <code>"motion": "animations/FOLDER/CLIP.bvh", "start": SECONDS</code> (folder shown before each clip name). Tile <i>n</i> (from 0) is at <i>n</i>/2 s.</p>
 <nav>${groups.map((g) => `<a href="#${encodeURIComponent(g)}">${g} (${entries.filter((e) => e.group === g).length})</a>`).join("")}</nav>
 ${groups.map((g) => `<h2 id="${encodeURIComponent(g)}">${g}</h2>` + entries.filter((e) => e.group === g).map((e) =>
-  `<h3>${e.clip} <small>${e.seconds.toFixed(1)} s · ${escape(e.description)}</small></h3><img src="cmu-overview/${e.clip}.png" loading="lazy">`).join("")).join("")}`;
+  `<h3>${e.folder}/${e.clip} <small>${e.seconds.toFixed(1)} s · ${escape(e.description)}</small></h3><img src="cmu-overview/${e.clip}.png" loading="lazy">`).join("")).join("")}`;
 await writeFile(path.join(out, "index.html"), html);
 console.log(`${entries.length} clips → ${path.join(out, "index.html")}`);
