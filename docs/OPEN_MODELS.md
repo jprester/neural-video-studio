@@ -135,3 +135,9 @@ Curated clips in `../../videos/neural-video-studio/highlights/2026-12-07-s3/inde
 - **Routine v3, cut to music:** 8 two-bar shots over 16 bars of the user's track, 30.4 s, final.mp4 with AAC audio. The whole session took 17 min of pod time (5.5 min of weight downloads, then about 61 s per chunk).
 - **The head-tilt fix holds in SCAIL renders:** both medium shots face the camera.
 - **Retimed motion (speed 0.83 to 1.16) renders cleanly:** no new artefacts.
+
+## Session 5 findings (7 December 2026, RTX PRO 6000 in CA-MTL-3, $1.48)
+
+- **Routine v4** (24 bars, 12 shots) rendered. Jumping jacks and medium cross punches replace the hamstring curls and read well.
+- **Floor moves levitate.** Glute bridges and side-leg lifts render with a good body and pose, but she floats in empty space with no floor or mat, and her ponytail hangs down. The floor-level camera shows no floor plane, and the skeleton conditioning carries no ground cue. Next: an elevated camera for floor shots, and a mat in the scene.
+- **Host speed varies about 2×** between data centres for the same GPU (CA-MTL-3 ~110 s/chunk, US-NE-1 ~61 s). Put US-NE-1 first in `dataCenterIds`, and budget for slow hosts in the cap.
