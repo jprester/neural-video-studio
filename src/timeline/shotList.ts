@@ -10,6 +10,8 @@ export const CHUNK_OVERLAP = 5;
 export const CHUNK_STEP = CHUNK_FRAMES - CHUNK_OVERLAP;
 
 export type ViewName = "front" | "side" | "back" | "closeup";
+/** full: whole motion envelope; medium: waist-up; closeup: chest-up. */
+export type Framing = "full" | "medium" | "closeup";
 export interface Shot {
   id: string;
   /** Asset path under the asset root, e.g. animations/cmu/14_06.bvh. */
@@ -23,7 +25,7 @@ export interface Shot {
   bars?: number;
   /** Motion playback rate (1 = as captured), e.g. to match a move to the BPM. */
   speed?: number;
-  framing?: "full" | "medium";
+  framing?: Framing;
   camera?: "static" | "orbit";
   orbitDegrees?: number;
   inPlace?: boolean;
@@ -166,7 +168,9 @@ export function promptFor(p: Production, shot: Shot) {
   const framing =
     shot.framing === "medium"
       ? "waist-up shot at eye level, detailed natural face"
-      : "full body visible";
+      : shot.framing === "closeup"
+        ? "chest-up close-up at eye level, detailed natural face, eyes and hair"
+        : "full body visible";
   return `${p.performer.description}, ${shot.action}, ${framing}, ${p.scene} Natural proportions, realistic skin and fabric, sharp focus, steady camera.`;
 }
 
@@ -214,12 +218,13 @@ export function shotExportArgs(p: Production, shot: Shot) {
   ];
 }
 
-/** GPU time per chunk measured in session 2 (RTX PRO 6000, 6-step SCAIL-2):
- * ~68 s single reference, ~80 s four views; 720p ~409 s (≈ pixels^1.8). */
+/** GPU time per chunk on a fast RTX PRO 6000 host (6-step SCAIL-2), sessions
+ * 3–4: ~66 s four views at 480p, ~226 s at 720p (≈ pixels^1.5). Hosts vary
+ * up to ~2× (session 5), so cap sessions with that in mind. */
 export function estimateGpu(p: Production, pricePerHour = 2.69) {
-  // Attention cost grows faster than pixel count: 720p measured ~4.3x 480p.
+  // Attention cost grows faster than pixel count: 720p measured ~3.4x 480p.
   const pixels = (p.width * p.height) / (832 * 480);
-  const perChunk = (multiView(p) ? 80 : 68) * Math.pow(pixels, 1.8);
+  const perChunk = (multiView(p) ? 66 : 58) * Math.pow(pixels, 1.5);
   const count = p.shots.reduce((n, s) => n + chunks(s, p.fps).length, 0);
   const seconds = count * perChunk;
   return { chunks: count, seconds, usd: (seconds / 3600) * pricePerHour };
@@ -230,3 +235,9 @@ export const FRAMED_VIEWS: ViewName[] = ["front", "side", "back"];
 /** Waist-up crop of a full-body reference: top 55% of the frame, centred,
  * scaled back to the full size (assumes the figure spans the frame height). */
 export const MEDIUM_CROP = "crop=iw*0.55:ih*0.55:(iw-iw*0.55)/2:0";
+/** Chest-up crop: top 36% of the frame, centred. */
+export const CLOSEUP_CROP = "crop=iw*0.36:ih*0.36:(iw-iw*0.36)/2:0";
+export const FRAMING_CROP: Record<Exclude<Framing, "full">, string> = {
+  medium: MEDIUM_CROP,
+  closeup: CLOSEUP_CROP,
+};

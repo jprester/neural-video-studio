@@ -1,0 +1,170 @@
+{
+  "fps": 16,
+  "width": 1280,
+  "height": 704,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "Golden Hour Aerobics · routine v5 (intro, close-ups, 720p)",
+  "shots": [
+    {
+      "id": "s01-warm-up-bounce",
+      "motion": "animations/generated/kling-warm-up-bounce-1.bvh",
+      "start": 0.2,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "action": "bounces lightly on the spot, shaking out her arms, warming up, smiling"
+    },
+    {
+      "id": "s02-overhead-stretch",
+      "motion": "animations/generated/kling-overhead-stretch-1.bvh",
+      "start": 0.2,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "action": "reaches both arms overhead with interlaced fingers and leans slowly side to side, stretching"
+    },
+    {
+      "id": "s03-step-touch",
+      "motion": "animations/generated/kling-step-touch-1.bvh",
+      "start": 0.379,
+      "speed": 1.1,
+      "action": "does an energetic side-tap step, sweeping both arms up overhead",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s04-knee-lifts",
+      "motion": "animations/generated/kling-knee-lifts-1.bvh",
+      "start": 0.375,
+      "speed": 1.0,
+      "action": "does high knee lifts, touching the opposite elbow to each knee",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s05-side-lunges",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "action": "does deep side lunges, pressing both arms straight overhead",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s06-hair-tuck-closeup",
+      "motion": "animations/generated/kling-hair-tuck-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "framing": "closeup",
+      "inPlace": true,
+      "seed": 4,
+      "action": "tucks a loose strand of hair behind her ear, then tilts her head and smiles at the camera"
+    },
+    {
+      "id": "s07-jumping-jacks",
+      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
+      "start": 0.1,
+      "speed": 1.125,
+      "bars": 2,
+      "duration": 0,
+      "action": "does high-energy jumping jacks, clapping her hands overhead"
+    },
+    {
+      "id": "s08-cross-punches-medium",
+      "motion": "animations/generated/kling-cross-punches-1.bvh",
+      "start": 0.458,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "framing": "medium",
+      "inPlace": true,
+      "seed": 3,
+      "action": "punches right and left across her chest with bouncing knees, smiling at the camera"
+    },
+    {
+      "id": "s09-side-lunges-orbit",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "does deep side lunges, pressing both arms straight overhead",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s10-wipe-sweat-closeup",
+      "motion": "animations/generated/kling-wipe-sweat-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "framing": "closeup",
+      "inPlace": true,
+      "seed": 5,
+      "action": "wipes sweat from her forehead with the back of her wrist, exhales and smiles, slightly out of breath"
+    },
+    {
+      "id": "s11-glute-bridges",
+      "motion": "animations/generated/kling-glute-bridges-1.bvh",
+      "start": 0.1,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "action": "lies on her back on a blue exercise mat doing glute bridges, lifting her hips high",
+      "elevation": 20
+    },
+    {
+      "id": "s12-side-leg-lifts",
+      "motion": "animations/generated/kling-side-leg-lifts-1.bvh",
+      "start": 0.1,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "action": "lies on her side on a blue exercise mat, propped on her elbow, lifting her top leg high",
+      "elevation": 20
+    },
+    {
+      "id": "s13-jumping-jacks-orbit",
+      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
+      "start": 0.1,
+      "speed": 1.125,
+      "bars": 2,
+      "duration": 0,
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "does high-energy jumping jacks, clapping her hands overhead"
+    },
+    {
+      "id": "s14-head-turn-smile-closeup",
+      "motion": "animations/generated/kling-head-turn-smile-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "framing": "closeup",
+      "inPlace": true,
+      "seed": 6,
+      "action": "turns her head to the camera, tilts it playfully and breaks into a bright smile, hands on her hips"
+    }
+  ],
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 23.829,
+    "beatsPerBar": 4
+  }
+}

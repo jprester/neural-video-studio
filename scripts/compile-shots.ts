@@ -25,7 +25,7 @@ import {
   leadFrames,
   totalCutFrames,
   FRAMED_VIEWS,
-  MEDIUM_CROP,
+  FRAMING_CROP,
   type Production,
   type Shot,
   type ViewName,
@@ -117,25 +117,28 @@ const mv = multiView(production);
 const ref = production.performer.reference;
 // SCAIL-2 takes framing from the reference images, so medium shots get
 // waist-up references: given ones, else auto-cropped from the full-body set.
-const mediumRefs: Partial<Record<ViewName, string>> = {};
-if (production.shots.some((s) => s.framing === "medium")) {
+// Close-ups get chest-up crops the same way.
+const framedRefs: Record<string, Partial<Record<ViewName, string>>> = {};
+for (const framing of ["medium", "closeup"] as const) {
+  if (!production.shots.some((s) => s.framing === framing)) continue;
   await mkdir(path.join(out, "refs"), { recursive: true });
+  const refs: Partial<Record<ViewName, string>> = (framedRefs[framing] = {});
   for (const view of FRAMED_VIEWS) {
     const source = ref[view];
     if (!source) continue;
-    const given = production.performer.referenceMedium?.[view];
+    const given = framing === "medium" ? production.performer.referenceMedium?.[view] : undefined;
     if (given) {
-      mediumRefs[view] = path.join(mediaRoot, given);
+      refs[view] = path.join(mediaRoot, given);
       continue;
     }
-    const target = path.join(out, "refs", `${view}-medium.png`);
-    ffmpeg(["-y", "-i", path.join(mediaRoot, source), "-vf", `${MEDIUM_CROP},scale=${production.width}:${production.height}`, target]);
-    mediumRefs[view] = target;
+    const target = path.join(out, "refs", `${view}-${framing}.png`);
+    ffmpeg(["-y", "-i", path.join(mediaRoot, source), "-vf", `${FRAMING_CROP[framing]},scale=${production.width}:${production.height}:flags=lanczos`, target]);
+    refs[view] = target;
   }
 }
 function referencesFor(shot: Shot) {
   const view = (v: ViewName) =>
-    (shot.framing === "medium" && mediumRefs[v]) || path.join(mediaRoot, ref[v]!);
+    (shot.framing && framedRefs[shot.framing]?.[v]) || path.join(mediaRoot, ref[v]!);
   const r: Record<string, string> = { "5.inputs.image": view("front") };
   if (mv) {
     r["40.inputs.image"] = view("side");

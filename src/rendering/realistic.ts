@@ -32,7 +32,7 @@ export interface ReferenceOptions {
   /** "full" (default) frames the whole motion envelope; "medium" frames the
    * upper body (aim at the chest from 42% of the full distance, camera raised
    * to about eye level). */
-  framing?: "full" | "medium";
+  framing?: "full" | "medium" | "closeup";
   /** Camera tilt above the horizon, degrees (looks down at the subject). */
   elevation?: number;
   /** Seconds into a .bvh source clip where the shot starts. */
@@ -149,14 +149,16 @@ export async function createRealisticRenderer(
     camera.position.z = center.z + (camera.position.z - center.z) * factor;
     camera.updateMatrixWorld(true);
   }
-  const medium = options.framing === "medium";
+  const medium = options.framing === "medium" || options.framing === "closeup";
+  const closeup = options.framing === "closeup";
+  // Close-ups aim at the upper chest and come about half as close again.
   const aim = medium
-    ? center.clone().add(new THREE.Vector3(0, size.y * 0.3, 0))
+    ? center.clone().add(new THREE.Vector3(0, size.y * (closeup ? 0.33 : 0.3), 0))
     : center.clone();
   const baseOffset = camera.position
     .clone()
     .sub(center)
-    .multiplyScalar(medium ? 0.42 : 1);
+    .multiplyScalar(closeup ? 0.3 : medium ? 0.42 : 1);
   // Medium shots: camera near eye level, tilted down to the chest. A level
   // camera at chest height looks up at the face, which reads as a downcast
   // gaze in neural renders.
