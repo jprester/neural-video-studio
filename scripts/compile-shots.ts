@@ -11,6 +11,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   CHUNK_FRAMES,
   chunks,
@@ -56,7 +57,11 @@ interface CompiledChunk { index: number; start: number; rgb: string; mask: strin
 const shots: Array<{ id: string; key: string; passes: string; chunks: CompiledChunk[] }> = [];
 for (const shot of production.shots) {
   const args = shotExportArgs(production, shot);
-  const key = JSON.stringify(args);
+  // The key also hashes the motion file, so re-converted motion (same path,
+  // new content) re-exports the shot instead of reusing stale passes.
+  const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");
+  const motionHash = createHash("sha1").update(await readFile(path.join(assetRoot, shot.motion))).digest("hex");
+  const key = JSON.stringify({ args, motionHash });
   const cached = previous.shots.find((s) => s.id === shot.id && s.key === key);
   let passes: string;
   if (cached && existsSync(path.join(cached.passes, "scail", "driving.mp4"))) {
