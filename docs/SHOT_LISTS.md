@@ -35,7 +35,7 @@ The previs and the export share `src/timeline/shotList.ts`, so a frame in the ap
 }
 ```
 
-Medium shots automatically use waist-up references (verified in session 3). Avoid medium framing for overhead-arm moves: the hands leave the frame. SCAIL-2 takes its framing from the reference images, not the driving video (session 2). Give your own in `performer.referenceMedium` (front/side/back); otherwise the compiler crops the top 55% of each full-body view into `productions/<name>/refs/`. The close-up view is used as is.
+Medium shots automatically use waist-up references (verified in session 3). Avoid medium framing for overhead-arm moves (the hands leave the frame) and for moves that step wide (the in-place, waist-up camera reads as a jerky zoom). Session-4 review: medium works for knee lifts, which stay in place with the hands in front of the body. SCAIL-2 takes its framing from the reference images, not the driving video (session 2). Give your own in `performer.referenceMedium` (front/side/back); otherwise the compiler crops the top 55% of each full-body view into `productions/<name>/refs/`. The close-up view is used as is.
 
 Per shot: `motion` (a CMU `.bvh` or Mixamo FBX), `start` (seconds into the clip; see [MOTION_LIBRARY.md](MOTION_LIBRARY.md) for good windows), `duration` (seconds in the edit), `framing` (`full` or `medium`), `camera` (`static` or `orbit` with `orbitDegrees`), `inPlace`, `action` (prompt text), and an optional `seed`.
 
@@ -78,3 +78,5 @@ A production can carry a soundtrack (`music`), and shots can be measured in bars
 Routine v3 (`shots/golden-hour-v3.json`) covers 16 bars from the drop at 31.43 s. Its 8 shots last 2 bars each, 30.4 s in all. The move tempi were measured from the hip-height autocorrelation of each BVH: step-touch 131, knee lifts 152, hamstring curls 125 and side lunges 54.5 (half time) steps per minute.
 
 The track ("Call on Me", radio mix) is the user's purchased copy. It stays outside the repository and is for private use only: publishing the video would need a sync licence. The choreography and shots are original and don't recreate the song's music video.
+
+Session-4 review: strict beat lock (one step per beat) made the opening moves look sluggish against the track. Energy matters more than exact phase, so the opening shots run at 1.1× (step-touch) and 1.0× (knee lifts). Hamstring curls (shots 5–6) lose the hands and blur, because the arms swing close to the body; they're due for replacement.
