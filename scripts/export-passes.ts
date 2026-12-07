@@ -18,6 +18,7 @@ const defaults: Record<string, string> = {
   "--orbit-degrees": "30",
   "--framing": "full",
   "--animation-start": "0",
+  "--animation-speed": "1",
   "--in-place": "false",
   "--width": "832",
   "--height": "480",
@@ -111,6 +112,7 @@ try {
     orbitDegrees: num("--orbit-degrees"),
     framing,
     animationStart: num("--animation-start"),
+    animationSpeed: num("--animation-speed"),
     inPlace: get("--in-place") === "true",
   };
   const info = await page.evaluate((o) => window.reference!.init(o), options);

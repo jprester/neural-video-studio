@@ -35,6 +35,8 @@ export interface ReferenceOptions {
   framing?: "full" | "medium";
   /** Seconds into a .bvh source clip where the shot starts. */
   animationStart?: number;
+  /** BVH playback rate (1 = as captured). */
+  animationSpeed?: number;
   /** Remove a .bvh clip's horizontal travel (dance in place). */
   inPlace?: boolean;
 }
@@ -65,6 +67,7 @@ export async function createRealisticRenderer(
     clip = bvh.clip;
     native = bvhMotion(character, bvh, {
       start: options.animationStart ?? 0,
+      speed: options.animationSpeed ?? 1,
       window: options.frames / options.fps,
       inPlace: options.inPlace ?? false,
     });

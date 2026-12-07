@@ -44,6 +44,7 @@
     "shots:assemble": "tsx scripts/assemble-shots.ts",
     "motion:library": "tsx scripts/motion-library.ts",
     "motion:from-smpl": "python3 scripts/smpl_to_bvh.py",
-    "test:py": "python3 -m unittest tests/test_smpl_to_bvh.py"
+    "test:py": "python3 -m unittest tests/test_smpl_to_bvh.py",
+    "music:beats": "python3 scripts/beats.py"
   }
 }

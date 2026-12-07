@@ -58,3 +58,23 @@ Everything goes to `../../videos/neural-video-studio/productions/<name>/`.
 - There is no music track or beat alignment.
 - A shot has one performer.
 - Each shot starts from the reference image, so wardrobe and lighting continuity across shots rests on the reference and prompt.
+
+## Music and cutting on the beat
+
+A production can carry a soundtrack (`music`), and shots can be measured in bars instead of seconds:
+
+```json
+"music": { "file": "music/track.m4a", "bpm": 126.3, "start": 31.43, "beatsPerBar": 4 },
+"shots": [{ "id": "s01", "bars": 2, "duration": 0, "speed": 0.963, "start": 0.431, ... }]
+```
+
+- `music.file` sits under the asset root (`../../assets/music/`). The edit's frame 0 plays the file at `music.start`. Pick a downbeat, ideally where a section starts.
+- A `bars` shot ends on the frame nearest its bar line, counted from the start of the edit, so rounding never accumulates. At 126.3 BPM and 16 fps, 2 bars come out as 61, 61, 60, … frames.
+- `speed` is the motion's playback rate (BVH only). Set it to `track BPM / move tempo` so the steps fall on the beat, and set `start` so that a foot plant lands on the shot's first frame.
+- The previs and `final.mp4` include the music (AAC), and `final-vs-previs.mp4` carries it too.
+
+`yarn music:beats FILE` (numpy and FFmpeg only) prints the tempo, the tempo of each half (to show drift) and the phase of the first beat. It can't tell a downbeat from beats 2–4, so check where the bass comes in: for "Call on Me", every bass entry fell on beat index 2 mod 4. Hence the downbeat at 31.43 s, not 30.48 s.
+
+Routine v3 (`shots/golden-hour-v3.json`) covers 16 bars from the drop at 31.43 s. Its 8 shots last 2 bars each, 30.4 s in all. The move tempi were measured from the hip-height autocorrelation of each BVH: step-touch 131, knee lifts 152, hamstring curls 125 and side lunges 54.5 (half time) steps per minute.
+
+The track ("Call on Me", radio mix) is the user's purchased copy. It stays outside the repository and is for private use only: publishing the video would need a sync licence. The choreography and shots are original and don't recreate the song's music video.

@@ -12,6 +12,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { addSoundtrack } from "./lib/music";
 import {
   CHUNK_FRAMES,
   chunks,
@@ -22,6 +23,7 @@ import {
   shotExportArgs,
   validateProduction,
   leadFrames,
+  totalCutFrames,
   FRAMED_VIEWS,
   MEDIUM_CROP,
   type Production,
@@ -108,6 +110,7 @@ ffmpeg([
     `;${production.shots.map((_, i) => `[v${i}]`).join("")}concat=n=${shots.length}:v=1:a=0`,
   "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", previs,
 ]);
+await addSoundtrack(previs, production, totalCutFrames(production));
 
 // GPU session plan for comfy:batch.
 const mv = multiView(production);

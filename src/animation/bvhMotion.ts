@@ -85,6 +85,8 @@ export interface BvhOptions {
   window?: number;
   /** Remove horizontal root travel so the performer dances in place. */
   inPlace?: boolean;
+  /** Playback rate: output time t samples the clip at start + t * speed. */
+  speed?: number;
 }
 
 export function bvhMotion(
@@ -93,7 +95,8 @@ export function bvhMotion(
   options: BvhOptions = {},
 ) {
   const start = options.start ?? 0,
-    window = options.window ?? 10;
+    window = options.window ?? 10,
+    speed = options.speed ?? 1;
   const root = new THREE.Group();
   root.add(bvh.skeleton.bones[0]!);
   const byName = new Map(bvh.skeleton.bones.map((b) => [b.name, b]));
@@ -118,7 +121,7 @@ export function bvhMotion(
   const duration = bvh.clip.duration;
   if (start >= duration) throw new Error(`BVH start ${start}s beyond clip ${duration}s`);
   function pose(time: number) {
-    const t = Math.min(duration, start + Math.max(0, time));
+    const t = Math.min(duration, start + Math.max(0, time) * speed);
     for (const { bone, property, interpolant } of tracks) {
       const value = interpolant.evaluate(t);
       if (property === "quaternion") bone.quaternion.fromArray(value).normalize();

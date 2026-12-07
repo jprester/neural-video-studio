@@ -16,8 +16,13 @@ export interface Shot {
   motion: string;
   /** Seconds into the clip (BVH). */
   start?: number;
-  /** Seconds in the edit. */
+  /** Seconds in the edit. Give either this or `bars` (with production music). */
   duration: number;
+  /** Length in bars of the production's music; cuts land on the frame nearest
+   * each bar line, so they never drift. Sets `duration` during validation. */
+  bars?: number;
+  /** Motion playback rate (1 = as captured), e.g. to match a move to the BPM. */
+  speed?: number;
   framing?: "full" | "medium";
   camera?: "static" | "orbit";
   orbitDegrees?: number;
@@ -41,6 +46,15 @@ export interface Production {
      * reference, so a medium shot needs medium references. Missing views are
      * auto-cropped from `reference` by the compiler. */
     referenceMedium?: Partial<Record<ViewName, string>>;
+  };
+  /** Soundtrack: the edit's frame 0 plays the file at `start` seconds, which
+   * should be a downbeat (see scripts/beats.py). */
+  music?: {
+    /** Audio file under the asset root. */
+    file: string;
+    bpm: number;
+    start: number;
+    beatsPerBar?: number;
   };
   /** Backdrop/lighting sentence shared by every shot. */
   scene: string;
@@ -74,7 +88,16 @@ export function multiView(production: Production) {
   return !!(r.side && r.back && r.closeup);
 }
 
-export function validateProduction(p: Production) {
+/** Seconds per bar of the production's music. */
+export function barSeconds(p: Production) {
+  if (!p.music) throw new Error("no music");
+  return ((p.music.beatsPerBar ?? 4) * 60) / p.music.bpm;
+}
+
+/** Checks a production and returns a copy whose `bars` shots have `duration`
+ * filled in: shot boundaries sit on the frame nearest each bar line. */
+export function validateProduction(input: Production) {
+  const p: Production = { ...input, shots: (input.shots ?? []).map((s) => ({ ...s })) };
   const errors: string[] = [];
   if (!Number.isInteger(p.fps) || p.fps <= 0) errors.push("fps must be a positive integer");
   if (p.width % 32 || p.height % 32 || p.width <= 0 || p.height <= 0)
@@ -83,16 +106,34 @@ export function validateProduction(p: Production) {
   const r = p.performer?.reference ?? {};
   const extra = [r.side, r.back, r.closeup].filter(Boolean).length;
   if (extra !== 0 && extra !== 3) errors.push("give either only a front reference or all four views");
+  if (p.music && !(p.music.bpm > 0 && p.music.start >= 0 && p.music.file))
+    errors.push("music needs file, bpm > 0 and start >= 0");
   if (!p.shots?.length) errors.push("no shots");
   const ids = new Set<string>();
-  for (const s of p.shots ?? []) {
+  let bars = 0;
+  let frame = 0;
+  for (const s of p.shots) {
     if (!/^[a-z0-9-]+$/i.test(s.id)) errors.push(`shot id "${s.id}" must be alphanumeric/dashes`);
     if (ids.has(s.id)) errors.push(`duplicate shot id ${s.id}`);
     ids.add(s.id);
-    if (!(s.duration > 0)) errors.push(`${s.id}: duration must be > 0`);
+    if (s.bars !== undefined) {
+      if (!p.music) errors.push(`${s.id}: bars needs production music`);
+      else if (!(s.bars > 0)) errors.push(`${s.id}: bars must be > 0`);
+      else {
+        bars += s.bars;
+        const end = Math.round(bars * barSeconds(p) * p.fps);
+        s.duration = (end - frame) / p.fps;
+      }
+    }
+    if (!(s.duration > 0)) errors.push(`${s.id}: duration (or bars) must be > 0`);
     else if (Math.abs(s.duration * p.fps - Math.round(s.duration * p.fps)) > 1e-6)
       errors.push(`${s.id}: duration must span whole frames at ${p.fps} fps`);
+    else frame += Math.round(s.duration * p.fps);
+    if (s.bars === undefined && p.music) bars = (frame / p.fps) / barSeconds(p);
     if ((s.start ?? 0) < 0) errors.push(`${s.id}: start must be >= 0`);
+    if (s.speed !== undefined && !(s.speed > 0)) errors.push(`${s.id}: speed must be > 0`);
+    if (s.speed !== undefined && s.speed !== 1 && !s.motion?.endsWith(".bvh"))
+      errors.push(`${s.id}: speed needs a .bvh motion`);
     if (!s.motion) errors.push(`${s.id}: motion is required`);
     if (!s.action) errors.push(`${s.id}: action is required`);
   }
@@ -146,6 +187,7 @@ export function shotRenderOptions(
     orbitDegrees: shot.orbitDegrees ?? 30,
     framing: shot.framing ?? "full",
     animationStart: shot.start ?? 0,
+    animationSpeed: shot.speed ?? 1,
     inPlace: shot.inPlace ?? false,
   };
 }
@@ -163,6 +205,7 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--orbit-degrees", String(shot.orbitDegrees ?? 30),
     "--framing", shot.framing ?? "full",
     "--animation-start", String(shot.start ?? 0),
+    "--animation-speed", String(shot.speed ?? 1),
     "--in-place", String(shot.inPlace ?? false),
   ];
 }
