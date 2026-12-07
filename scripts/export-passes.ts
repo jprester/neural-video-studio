@@ -19,6 +19,7 @@ const defaults: Record<string, string> = {
   "--framing": "full",
   "--animation-start": "0",
   "--animation-speed": "1",
+  "--elevation": "0",
   "--in-place": "false",
   "--width": "832",
   "--height": "480",
@@ -113,6 +114,7 @@ try {
     framing,
     animationStart: num("--animation-start"),
     animationSpeed: num("--animation-speed"),
+    elevation: num("--elevation"),
     inPlace: get("--in-place") === "true",
   };
   const info = await page.evaluate((o) => window.reference!.init(o), options);

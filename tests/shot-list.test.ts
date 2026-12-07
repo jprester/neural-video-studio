@@ -61,7 +61,7 @@ test("previs render options and export flags describe the same shot", () => {
     for (const [flag, value] of [
       ["--width", o.width], ["--height", o.height], ["--fps", o.fps], ["--frames", o.frames],
       ["--camera", o.cameraPath], ["--orbit-degrees", o.orbitDegrees], ["--framing", o.framing],
-      ["--animation-start", o.animationStart], ["--animation-speed", o.animationSpeed], ["--in-place", o.inPlace],
+      ["--animation-start", o.animationStart], ["--animation-speed", o.animationSpeed], ["--in-place", o.inPlace], ["--elevation", o.elevation],
     ] as const)
       assert.equal(flags.get(flag), String(value), flag);
   }

@@ -86,5 +86,9 @@ Session-4 review: strict beat lock (one step per beat) made the opening moves lo
 Floor moves (`shots/golden-hour-v4.json`, s09–s10) need nothing special in the shot list:
 - **Facing:** the retargeter turns the torso normal toward the camera. When that normal is mostly vertical (lying on the back or front), it turns the hip axis toward the camera instead, which gives a side view.
 - **Grounding:** joints are grounded with per-joint flesh radii. The renderer then drops BVH performances so their lowest mesh point over the shot touches the floor, if it is more than 2 cm off. This also lowers standing moves by a few centimetres, because the old toe-joint grounding left the soles slightly above the floor.
-- **Camera:** the full-framing fit frames the whole motion envelope, so a lying figure gets a wide, low, side-on camera without extra settings.
+- **Camera:** the full-framing fit frames the whole motion envelope, so a lying figure gets a wide, side-on camera. Give floor shots `"elevation": 20` (degrees above the horizon). At floor level, SCAIL rendered the performer levitating (session 5).
 - **Kling:** generate floor clips in 16:9 from a start frame already on the mat (`start-frames/floor-*.png`). Otherwise half the clip is spent getting down.
+
+## What SCAIL-2 sees
+
+The SCAIL jobs send the **rendered previs video** (`scail/driving.mp4`, the RGB pass) as `pose_video`, plus the person mask (`driving_mask_e2e.mp4`) and the reference images. The model derives pose from that video. The separate `scailPose` skeleton pass is exported but not used by these workflows. So the previs character's look can matter: A/B test any character swap on one shot before switching a production.

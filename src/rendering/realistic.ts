@@ -33,6 +33,8 @@ export interface ReferenceOptions {
    * upper body (aim at the chest from 42% of the full distance, camera raised
    * to about eye level). */
   framing?: "full" | "medium";
+  /** Camera tilt above the horizon, degrees (looks down at the subject). */
+  elevation?: number;
   /** Seconds into a .bvh source clip where the shot starts. */
   animationStart?: number;
   /** BVH playback rate (1 = as captured). */
@@ -159,6 +161,13 @@ export async function createRealisticRenderer(
   // camera at chest height looks up at the face, which reads as a downcast
   // gaze in neural renders.
   if (medium) baseOffset.y += size.y * 0.1;
+  // Elevation: swing the camera up around the aim point, keeping its distance.
+  // Floor moves need it: at floor level nothing tells SCAIL there is a floor,
+  // and lying performers render levitating (session 5).
+  if (options.elevation) {
+    const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), baseOffset).normalize();
+    baseOffset.applyAxisAngle(side, -THREE.MathUtils.degToRad(options.elevation));
+  }
   camera.position.copy(aim).add(baseOffset);
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);

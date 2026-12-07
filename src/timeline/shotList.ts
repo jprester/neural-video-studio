@@ -27,6 +27,8 @@ export interface Shot {
   camera?: "static" | "orbit";
   orbitDegrees?: number;
   inPlace?: boolean;
+  /** Camera tilt above the horizon in degrees (floor moves: ~20). */
+  elevation?: number;
   /** What the performer does, inserted into the prompt. */
   action: string;
   seed?: number;
@@ -189,6 +191,7 @@ export function shotRenderOptions(
     animationStart: shot.start ?? 0,
     animationSpeed: shot.speed ?? 1,
     inPlace: shot.inPlace ?? false,
+    elevation: shot.elevation ?? 0,
   };
 }
 /** The same options as export-passes CLI flags. */
@@ -207,6 +210,7 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--animation-start", String(shot.start ?? 0),
     "--animation-speed", String(shot.speed ?? 1),
     "--in-place", String(shot.inPlace ?? false),
+    "--elevation", String(shot.elevation ?? 0),
   ];
 }
 
