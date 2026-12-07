@@ -45,6 +45,7 @@ await mkdir(path.join(out, "chunks"), { recursive: true });
 for (const view of [
   ...Object.values(production.performer.reference),
   ...Object.values(production.performer.referenceMedium ?? {}),
+  ...production.shots.flatMap((s) => Object.values(s.reference ?? {})),
 ])
   if (!existsSync(path.join(mediaRoot, view))) throw new Error(`Missing reference ${view}`);
 
@@ -138,7 +139,9 @@ for (const framing of ["medium", "closeup"] as const) {
 }
 function referencesFor(shot: Shot) {
   const view = (v: ViewName) =>
-    (shot.framing && framedRefs[shot.framing]?.[v]) || path.join(mediaRoot, ref[v]!);
+    (shot.reference?.[v] && path.join(mediaRoot, shot.reference[v]!)) ||
+    (shot.framing && framedRefs[shot.framing]?.[v]) ||
+    path.join(mediaRoot, ref[v]!);
   const r: Record<string, string> = { "5.inputs.image": view("front") };
   if (mv) {
     r["40.inputs.image"] = view("side");

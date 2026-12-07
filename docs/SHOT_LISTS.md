@@ -86,9 +86,17 @@ Session-4 review: strict beat lock (one step per beat) made the opening moves lo
 Floor moves (`shots/golden-hour-v4.json`, s09–s10) need nothing special in the shot list:
 - **Facing:** the retargeter turns the torso normal toward the camera. When that normal is mostly vertical (lying on the back or front), it turns the hip axis toward the camera instead, which gives a side view.
 - **Grounding:** joints are grounded with per-joint flesh radii. The renderer then drops BVH performances so their lowest mesh point over the shot touches the floor, if it is more than 2 cm off. This also lowers standing moves by a few centimetres, because the old toe-joint grounding left the soles slightly above the floor.
-- **Camera:** the full-framing fit frames the whole motion envelope, so a lying figure gets a wide, side-on camera. Give floor shots `"elevation": 20` (degrees above the horizon). At floor level, SCAIL rendered the performer levitating (session 5).
+- **Camera and floor cue:** the full-framing fit frames the whole motion envelope, so a lying figure gets a wide, side-on camera. SCAIL takes the setting from the reference images, so a floor shot needs a floor in them: give it a per-shot `"reference": {"front": "refs/floor/floor-back-1.png"}` (her lying on a mat, under the media root) and a `"scene"` that mentions the mat on the floor (`shots/ab-floor-ref.json`). Without that she levitates (session 5); a raised camera alone (`"elevation": 20`) did not help and made glute bridges render as standing (session 6).
 - **Kling:** generate floor clips in 16:9 from a start frame already on the mat (`start-frames/floor-*.png`). Otherwise half the clip is spent getting down.
 
 ## What SCAIL-2 sees
 
-The SCAIL jobs send the **rendered previs video** (`scail/driving.mp4`, the RGB pass) as `pose_video`, plus the person mask (`driving_mask_e2e.mp4`) and the reference images. The model derives pose from that video. The separate `scailPose` skeleton pass is exported but not used by these workflows. So the previs character's look can matter: A/B test any character swap on one shot before switching a production.
+The SCAIL jobs send the **rendered previs video** (`scail/driving.mp4`, the RGB pass) as `pose_video`, plus the person mask (`driving_mask_e2e.mp4`) and the reference images. The model derives pose from that video. The separate `scailPose` skeleton pass is exported but not used by these workflows. Session 6 tested a character swap: X Bot and jeniffer driving the same shot gave almost identical renders, so SCAIL reads the pose rather than the look. Close-ups are the exception. When hands touch the head, the previs head must be realistically sized, so close-ups set `"character"` per shot.
+
+## Per-shot overrides
+
+- `framing`: `full`, `medium` (waist-up) or `closeup` (chest-up). Medium and close-up shots get cropped references automatically.
+- `character`: the rig for this shot (e.g. a realistic head for close-ups).
+- `reference` / `scene`: replace reference views and the scene text for one shot (floor moves).
+- `smooth`: motion smoothing window in seconds; defaults to 0.15 for close-ups, which hides extraction jitter.
+- Put an expression cue in every `action` ("smiling at the camera"): the best-rated shot so far had one.

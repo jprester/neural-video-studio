@@ -39,6 +39,8 @@ export interface ReferenceOptions {
   animationStart?: number;
   /** BVH playback rate (1 = as captured). */
   animationSpeed?: number;
+  /** BVH motion smoothing window in seconds. */
+  animationSmooth?: number;
   /** Remove a .bvh clip's horizontal travel (dance in place). */
   inPlace?: boolean;
 }
@@ -71,6 +73,7 @@ export async function createRealisticRenderer(
     native = bvhMotion(character, bvh, {
       start: options.animationStart ?? 0,
       speed: options.animationSpeed ?? 1,
+      smooth: options.animationSmooth ?? 0,
       window: options.frames / options.fps,
       inPlace: options.inPlace ?? false,
     });

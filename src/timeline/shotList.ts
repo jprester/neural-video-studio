@@ -34,6 +34,15 @@ export interface Shot {
   character?: string;
   /** Camera tilt above the horizon in degrees (floor moves: ~20). */
   elevation?: number;
+  /** Motion smoothing window in seconds (default: 0.15 for close-ups, where
+   * extraction jitter shows, else 0). */
+  smooth?: number;
+  /** Per-shot reference views (under the media root), replacing the
+   * performer's for those views, e.g. her lying on a mat for floor moves:
+   * SCAIL takes the setting from the references. */
+  reference?: Partial<Record<ViewName, string>>;
+  /** Replaces the production's `scene` in this shot's prompt. */
+  scene?: string;
   /** What the performer does, inserted into the prompt. */
   action: string;
   seed?: number;
@@ -174,7 +183,7 @@ export function promptFor(p: Production, shot: Shot) {
       : shot.framing === "closeup"
         ? "chest-up close-up at eye level, detailed natural face, eyes and hair"
         : "full body visible";
-  return `${p.performer.description}, ${shot.action}, ${framing}, ${p.scene} Natural proportions, realistic skin and fabric, sharp focus, steady camera.`;
+  return `${p.performer.description}, ${shot.action}, ${framing}, ${shot.scene ?? p.scene} Natural proportions, realistic skin and fabric, sharp focus, steady camera.`;
 }
 
 /** Renderer options for a shot; `asset` maps an asset-root path to a URL. */
@@ -199,8 +208,10 @@ export function shotRenderOptions(
     animationSpeed: shot.speed ?? 1,
     inPlace: shot.inPlace ?? false,
     elevation: shot.elevation ?? 0,
+    animationSmooth: smoothFor(shot),
   };
 }
+export const smoothFor = (shot: Shot) => shot.smooth ?? (shot.framing === "closeup" ? 0.15 : 0);
 /** The same options as export-passes CLI flags. */
 export function shotExportArgs(p: Production, shot: Shot) {
   return [
@@ -218,6 +229,7 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--animation-speed", String(shot.speed ?? 1),
     "--in-place", String(shot.inPlace ?? false),
     "--elevation", String(shot.elevation ?? 0),
+    "--animation-smooth", String(smoothFor(shot)),
   ];
 }
 

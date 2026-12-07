@@ -87,6 +87,35 @@ export interface BvhOptions {
   inPlace?: boolean;
   /** Playback rate: output time t samples the clip at start + t * speed. */
   speed?: number;
+  /** Temporal smoothing window in output seconds (0 = off). Joint positions
+   * are averaged over the window, which hides extraction jitter that shows in
+   * close-ups. */
+  smooth?: number;
+}
+
+/** Relaxed finger curl (radians) per knuckle; extracted motion has no hands,
+ * and straight rest-pose fingers read as a stiff paddle. */
+const CURL = [0.2, 0.3, 0.2];
+const THUMB_CURL = [0.05, 0.1, 0.1];
+
+/** For every finger bone, the local axis that curls it toward the palm. Rigs
+ * rest in a T-pose with palms down, so the palm faces world -y at rest. */
+function fingerCurls(group: THREE.Object3D) {
+  const curls: Array<{ bone: THREE.Bone; rotation: THREE.Quaternion }> = [];
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    const m = o instanceof THREE.Bone && /Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/.exec(o.name);
+    if (!m) return;
+    const child = o.children.find((c) => c instanceof THREE.Bone);
+    if (!child) return;
+    const dir = world(child).sub(world(o)).normalize();
+    const axis = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, -1, 0));
+    if (axis.lengthSq() < 1e-6) return;
+    axis.normalize().applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert());
+    const angle = (m[1] === "Thumb" ? THUMB_CURL : CURL)[Number(m[2]) - 1]!;
+    curls.push({ bone: o, rotation: new THREE.Quaternion().setFromAxisAngle(axis, angle) });
+  });
+  return curls;
 }
 
 export function bvhMotion(
@@ -96,7 +125,8 @@ export function bvhMotion(
 ) {
   const start = options.start ?? 0,
     window = options.window ?? 10,
-    speed = options.speed ?? 1;
+    speed = options.speed ?? 1,
+    smooth = options.smooth ?? 0;
   const root = new THREE.Group();
   root.add(bvh.skeleton.bones[0]!);
   const byName = new Map(bvh.skeleton.bones.map((b) => [b.name, b]));
@@ -130,6 +160,7 @@ export function bvhMotion(
     root.updateMatrixWorld(true);
   }
   const p = (j: SourceJoint) => world(source[j]);
+  const joints = Object.keys(cmuJoints) as SourceJoint[];
 
   // Fixed source→character transform for the whole shot: uniform scale from
   // leg length, a yaw that turns the performer toward +z (the camera), and an
@@ -193,13 +224,27 @@ export function bvhMotion(
       .applyQuaternion(turn)
       .multiplyScalar(scale)
       .add(new THREE.Vector3(0, 0, pelvisZ));
+  // Per-frame joint positions, averaged over the smoothing window.
+  const current = Object.fromEntries(joints.map((j) => [j, new THREE.Vector3()])) as Record<
+    SourceJoint,
+    THREE.Vector3
+  >;
+  const q = (j: SourceJoint) => current[j].clone();
   const dir = (from: SourceJoint, to: SourceJoint) =>
-    p(to).sub(p(from)).applyQuaternion(turn);
+    q(to).sub(q(from)).applyQuaternion(turn);
+  character.reset();
+  const curls = fingerCurls(character.group);
 
   return (time: number) => {
     character.reset();
-    pose(time);
-    const hips = p("hips");
+    const n = smooth > 0 ? 7 : 1;
+    for (const j of joints) current[j].set(0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      pose(n === 1 ? time : time + smooth * (i / (n - 1) - 0.5));
+      for (const j of joints) current[j].add(p(j));
+    }
+    for (const j of joints) current[j].divideScalar(n);
+    const hips = q("hips");
     if (options.inPlace) {
       hips.x = centre.x;
       hips.z = centre.z;
@@ -242,6 +287,7 @@ export function bvhMotion(
       );
     for (const [bone, end, from, to] of chain)
       if (b[bone] && b[end]) aim(b[bone]!, b[end]!, dir(from, to));
+    for (const { bone, rotation } of curls) bone.quaternion.multiply(rotation);
     character.group.updateMatrixWorld(true);
   };
 }
