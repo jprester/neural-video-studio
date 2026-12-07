@@ -10,18 +10,30 @@ export const CHUNK_OVERLAP = 5;
 export const CHUNK_STEP = CHUNK_FRAMES - CHUNK_OVERLAP;
 
 export type ViewName = "front" | "side" | "back" | "closeup";
+/** full: whole motion envelope; medium: waist-up; closeup: chest-up. */
+export type Framing = "full" | "medium" | "closeup";
 export interface Shot {
   id: string;
   /** Asset path under the asset root, e.g. animations/cmu/14_06.bvh. */
   motion: string;
   /** Seconds into the clip (BVH). */
   start?: number;
-  /** Seconds in the edit. */
+  /** Seconds in the edit. Give either this or `bars` (with production music). */
   duration: number;
-  framing?: "full" | "medium";
+  /** Length in bars of the production's music; cuts land on the frame nearest
+   * each bar line, so they never drift. Sets `duration` during validation. */
+  bars?: number;
+  /** Motion playback rate (1 = as captured), e.g. to match a move to the BPM. */
+  speed?: number;
+  framing?: Framing;
   camera?: "static" | "orbit";
   orbitDegrees?: number;
   inPlace?: boolean;
+  /** Rig for this shot, overriding the production's `character`, e.g. a
+   * realistic head for close-ups (SCAIL reads the rendered previs). */
+  character?: string;
+  /** Camera tilt above the horizon in degrees (floor moves: ~20). */
+  elevation?: number;
   /** What the performer does, inserted into the prompt. */
   action: string;
   seed?: number;
@@ -42,6 +54,15 @@ export interface Production {
      * auto-cropped from `reference` by the compiler. */
     referenceMedium?: Partial<Record<ViewName, string>>;
   };
+  /** Soundtrack: the edit's frame 0 plays the file at `start` seconds, which
+   * should be a downbeat (see scripts/beats.py). */
+  music?: {
+    /** Audio file under the asset root. */
+    file: string;
+    bpm: number;
+    start: number;
+    beatsPerBar?: number;
+  };
   /** Backdrop/lighting sentence shared by every shot. */
   scene: string;
   seed?: number;
@@ -57,6 +78,13 @@ export function renderFrames(shot: Shot, fps: number) {
   const need = cutFrames(shot, fps);
   return CHUNK_FRAMES + CHUNK_STEP * Math.max(0, Math.ceil((need - CHUNK_FRAMES) / CHUNK_STEP));
 }
+/** Leading rendered frames the edit skips. SCAIL-2 can show a fading
+ * reference-image artefact (a white blob) for ~5 frames at the start of a
+ * render (session 2), so skip up to 6 when the render has spare frames. */
+export const MAX_LEAD_FRAMES = 6;
+export function leadFrames(shot: Shot, fps: number) {
+  return Math.min(MAX_LEAD_FRAMES, renderFrames(shot, fps) - cutFrames(shot, fps));
+}
 /** Chunk windows into the rendered frames. */
 export function chunks(shot: Shot, fps: number) {
   const count = (renderFrames(shot, fps) - CHUNK_FRAMES) / CHUNK_STEP + 1;
@@ -67,7 +95,16 @@ export function multiView(production: Production) {
   return !!(r.side && r.back && r.closeup);
 }
 
-export function validateProduction(p: Production) {
+/** Seconds per bar of the production's music. */
+export function barSeconds(p: Production) {
+  if (!p.music) throw new Error("no music");
+  return ((p.music.beatsPerBar ?? 4) * 60) / p.music.bpm;
+}
+
+/** Checks a production and returns a copy whose `bars` shots have `duration`
+ * filled in: shot boundaries sit on the frame nearest each bar line. */
+export function validateProduction(input: Production) {
+  const p: Production = { ...input, shots: (input.shots ?? []).map((s) => ({ ...s })) };
   const errors: string[] = [];
   if (!Number.isInteger(p.fps) || p.fps <= 0) errors.push("fps must be a positive integer");
   if (p.width % 32 || p.height % 32 || p.width <= 0 || p.height <= 0)
@@ -76,16 +113,34 @@ export function validateProduction(p: Production) {
   const r = p.performer?.reference ?? {};
   const extra = [r.side, r.back, r.closeup].filter(Boolean).length;
   if (extra !== 0 && extra !== 3) errors.push("give either only a front reference or all four views");
+  if (p.music && !(p.music.bpm > 0 && p.music.start >= 0 && p.music.file))
+    errors.push("music needs file, bpm > 0 and start >= 0");
   if (!p.shots?.length) errors.push("no shots");
   const ids = new Set<string>();
-  for (const s of p.shots ?? []) {
+  let bars = 0;
+  let frame = 0;
+  for (const s of p.shots) {
     if (!/^[a-z0-9-]+$/i.test(s.id)) errors.push(`shot id "${s.id}" must be alphanumeric/dashes`);
     if (ids.has(s.id)) errors.push(`duplicate shot id ${s.id}`);
     ids.add(s.id);
-    if (!(s.duration > 0)) errors.push(`${s.id}: duration must be > 0`);
+    if (s.bars !== undefined) {
+      if (!p.music) errors.push(`${s.id}: bars needs production music`);
+      else if (!(s.bars > 0)) errors.push(`${s.id}: bars must be > 0`);
+      else {
+        bars += s.bars;
+        const end = Math.round(bars * barSeconds(p) * p.fps);
+        s.duration = (end - frame) / p.fps;
+      }
+    }
+    if (!(s.duration > 0)) errors.push(`${s.id}: duration (or bars) must be > 0`);
     else if (Math.abs(s.duration * p.fps - Math.round(s.duration * p.fps)) > 1e-6)
       errors.push(`${s.id}: duration must span whole frames at ${p.fps} fps`);
+    else frame += Math.round(s.duration * p.fps);
+    if (s.bars === undefined && p.music) bars = (frame / p.fps) / barSeconds(p);
     if ((s.start ?? 0) < 0) errors.push(`${s.id}: start must be >= 0`);
+    if (s.speed !== undefined && !(s.speed > 0)) errors.push(`${s.id}: speed must be > 0`);
+    if (s.speed !== undefined && s.speed !== 1 && !s.motion?.endsWith(".bvh"))
+      errors.push(`${s.id}: speed needs a .bvh motion`);
     if (!s.motion) errors.push(`${s.id}: motion is required`);
     if (!s.action) errors.push(`${s.id}: action is required`);
   }
@@ -109,14 +164,16 @@ export function shotAt(p: Production, frame: number) {
   const entries = timeline(p);
   const entry =
     entries.find((e) => frame < e.startFrame + e.frames) ?? entries[entries.length - 1]!;
-  return { ...entry, index: entries.indexOf(entry), local: Math.min(frame - entry.startFrame, entry.frames - 1) };
+  return { ...entry, index: entries.indexOf(entry), local: leadFrames(entry.shot, p.fps) + Math.min(frame - entry.startFrame, entry.frames - 1) };
 }
 
 export function promptFor(p: Production, shot: Shot) {
   const framing =
     shot.framing === "medium"
       ? "waist-up shot at eye level, detailed natural face"
-      : "full body visible";
+      : shot.framing === "closeup"
+        ? "chest-up close-up at eye level, detailed natural face, eyes and hair"
+        : "full body visible";
   return `${p.performer.description}, ${shot.action}, ${framing}, ${p.scene} Natural proportions, realistic skin and fabric, sharp focus, steady camera.`;
 }
 
@@ -127,7 +184,7 @@ export function shotRenderOptions(
   asset: (file: string) => string,
 ): ReferenceOptions {
   return {
-    character: asset(p.character),
+    character: asset(shot.character ?? p.character),
     animation: asset(shot.motion),
     width: p.width,
     height: p.height,
@@ -139,14 +196,16 @@ export function shotRenderOptions(
     orbitDegrees: shot.orbitDegrees ?? 30,
     framing: shot.framing ?? "full",
     animationStart: shot.start ?? 0,
+    animationSpeed: shot.speed ?? 1,
     inPlace: shot.inPlace ?? false,
+    elevation: shot.elevation ?? 0,
   };
 }
 /** The same options as export-passes CLI flags. */
 export function shotExportArgs(p: Production, shot: Shot) {
   return [
     "--mode", "native",
-    "--character", p.character,
+    "--character", shot.character ?? p.character,
     "--animation", shot.motion,
     "--width", String(p.width),
     "--height", String(p.height),
@@ -156,16 +215,19 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--orbit-degrees", String(shot.orbitDegrees ?? 30),
     "--framing", shot.framing ?? "full",
     "--animation-start", String(shot.start ?? 0),
+    "--animation-speed", String(shot.speed ?? 1),
     "--in-place", String(shot.inPlace ?? false),
+    "--elevation", String(shot.elevation ?? 0),
   ];
 }
 
-/** GPU time per chunk measured in session 2 (RTX PRO 6000, 6-step SCAIL-2):
- * ~68 s single reference, ~80 s four views; 720p ~409 s (≈ pixels^1.8). */
+/** GPU time per chunk on a fast RTX PRO 6000 host (6-step SCAIL-2), sessions
+ * 3–4: ~66 s four views at 480p, ~226 s at 720p (≈ pixels^1.5). Hosts vary
+ * up to ~2× (session 5), so cap sessions with that in mind. */
 export function estimateGpu(p: Production, pricePerHour = 2.69) {
-  // Attention cost grows faster than pixel count: 720p measured ~4.3x 480p.
+  // Attention cost grows faster than pixel count: 720p measured ~3.4x 480p.
   const pixels = (p.width * p.height) / (832 * 480);
-  const perChunk = (multiView(p) ? 80 : 68) * Math.pow(pixels, 1.8);
+  const perChunk = (multiView(p) ? 66 : 58) * Math.pow(pixels, 1.5);
   const count = p.shots.reduce((n, s) => n + chunks(s, p.fps).length, 0);
   const seconds = count * perChunk;
   return { chunks: count, seconds, usd: (seconds / 3600) * pricePerHour };
@@ -176,3 +238,9 @@ export const FRAMED_VIEWS: ViewName[] = ["front", "side", "back"];
 /** Waist-up crop of a full-body reference: top 55% of the frame, centred,
  * scaled back to the full size (assumes the figure spans the frame height). */
 export const MEDIUM_CROP = "crop=iw*0.55:ih*0.55:(iw-iw*0.55)/2:0";
+/** Chest-up crop: top 36% of the frame, centred. */
+export const CLOSEUP_CROP = "crop=iw*0.36:ih*0.36:(iw-iw*0.36)/2:0";
+export const FRAMING_CROP: Record<Exclude<Framing, "full">, string> = {
+  medium: MEDIUM_CROP,
+  closeup: CLOSEUP_CROP,
+};

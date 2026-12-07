@@ -119,3 +119,25 @@ Curated clips in `../../videos/neural-video-studio/highlights/2026-12-07/index.h
 - **A white blob appears on frame 0** in multiview runs, probably leaking from the close-up reference view. Trim the first frame or fix the close-up image.
 - **Plain backdrops hide camera moves:** orbits were invisible on the gray backdrop. Use a textured set (the VACE two-pass or a studio reference plate) when the camera moves.
 - **Weight download took 30 min** this time (US-MO-2) against 6 min in session 1. Budget for it, or pick a data center that downloaded fast before.
+
+## Session 3 findings (7 December 2026, RTX PRO 6000, $2.69/h, $1.01 total)
+
+Curated clips in `../../videos/neural-video-studio/highlights/2026-12-07-s3/index.html`.
+
+- **First routine with generated choreography:** `shots/golden-hour-v2.json` uses six moves from Kling clips that went through GVHMR and the converter. 27 s, 6 chunks, about 8 min of GPU, assembled with no manual steps. The motion reads as 80s aerobics, and identity stays stable.
+- **Auto-cropped medium references work in production:** both medium shots came out waist-up with no manual crops. Medium framing is wrong for overhead-arm moves, though: the hands leave the frame.
+- **The head-down bug was in the converter:** SMPL's head joint sits forward of the neck, and the retargeter aims the neck along neck→head, which tipped every head down about 29°. `smpl_to_bvh.py` now uses upright spine, neck and head offsets. The renders above predate the fix.
+- **Lead-frame skip:** the white blob is gone from the shot starts.
+- **Timing:** downloading only the 7 SCAIL files took 6.5 min (US-NE-1). Four-view 480p chunks took about 61 s and 720p about 223 s, roughly half of session 2's times.
+
+## Session 4 findings (7 December 2026, RTX PRO 6000, $2.69/h, $0.74 total)
+
+- **Routine v3, cut to music:** 8 two-bar shots over 16 bars of the user's track, 30.4 s, final.mp4 with AAC audio. The whole session took 17 min of pod time (5.5 min of weight downloads, then about 61 s per chunk).
+- **The head-tilt fix holds in SCAIL renders:** both medium shots face the camera.
+- **Retimed motion (speed 0.83 to 1.16) renders cleanly:** no new artefacts.
+
+## Session 5 findings (7 December 2026, RTX PRO 6000 in CA-MTL-3, $1.48)
+
+- **Routine v4** (24 bars, 12 shots) rendered. Jumping jacks and medium cross punches replace the hamstring curls and read well.
+- **Floor moves levitate.** Glute bridges and side-leg lifts render with a good body and pose, but she floats in empty space with no floor or mat, and her ponytail hangs down. The floor-level camera shows no floor plane, and the skeleton conditioning carries no ground cue. Next: an elevated camera for floor shots, and a mat in the scene.
+- **Host speed varies about 2×** between data centres for the same GPU (CA-MTL-3 ~110 s/chunk, US-NE-1 ~61 s). Put US-NE-1 first in `dataCenterIds`, and budget for slow hosts in the cap.

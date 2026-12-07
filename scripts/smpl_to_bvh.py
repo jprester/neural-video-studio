@@ -23,24 +23,27 @@ from pathlib import Path
 import numpy as np
 
 # SMPL joint index -> (BVH name, parent index, approximate rest offset in m).
-# Y up, the body faces +Z, the person's left is +X.
+# Y up, the body faces +Z, the person's left is +X. The spine, neck and head
+# offsets are vertical on purpose: SMPL's zero pose stands upright, and the
+# retargeter aims the rig's neck along neck->head, so SMPL's anatomical forward
+# lean of the head joint (~29 deg) would tip every head down (session 3).
 JOINTS = [
     ("Hips", -1, (0.0, 0.0, 0.0)),
     ("LeftUpLeg", 0, (0.058, -0.082, -0.018)),
     ("RightUpLeg", 0, (-0.060, -0.091, -0.014)),
-    ("LowerBack", 0, (0.004, 0.124, -0.038)),
+    ("LowerBack", 0, (0.0, 0.130, 0.0)),
     ("LeftLeg", 1, (0.043, -0.386, 0.008)),
     ("RightLeg", 2, (-0.043, -0.383, -0.005)),
-    ("Spine", 3, (0.004, 0.138, 0.027)),
+    ("Spine", 3, (0.0, 0.140, 0.0)),
     ("LeftFoot", 4, (-0.015, -0.427, -0.037)),
     ("RightFoot", 5, (0.019, -0.420, -0.035)),
-    ("Spine1", 6, (0.000, 0.056, 0.002)),
+    ("Spine1", 6, (0.0, 0.056, 0.0)),
     ("LeftToeBase", 7, (0.041, -0.060, 0.122)),
     ("RightToeBase", 8, (-0.035, -0.062, 0.130)),
-    ("Neck1", 9, (-0.013, 0.212, -0.034)),
+    ("Neck1", 9, (0.0, 0.215, 0.0)),
     ("LeftShoulder", 9, (0.072, 0.114, -0.019)),
     ("RightShoulder", 9, (-0.083, 0.112, -0.024)),
-    ("Head", 12, (0.010, 0.089, 0.050)),
+    ("Head", 12, (0.0, 0.102, 0.0)),
     ("LeftArm", 13, (0.123, 0.045, -0.019)),
     ("RightArm", 14, (-0.113, 0.047, -0.009)),
     ("LeftForeArm", 16, (0.255, -0.016, -0.023)),

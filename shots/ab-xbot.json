@@ -1,0 +1,35 @@
+{
+  "fps": 16,
+  "width": 832,
+  "height": 480,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "A/B: X Bot vs jeniffer previs character (v4 s03, 480p)",
+  "shots": [
+    {
+      "id": "s03-side-lunges",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "action": "does deep side lunges, pressing both arms straight overhead",
+      "bars": 2,
+      "duration": 0
+    }
+  ],
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 31.43,
+    "beatsPerBar": 4
+  }
+}

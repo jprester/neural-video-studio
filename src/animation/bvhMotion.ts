@@ -85,6 +85,8 @@ export interface BvhOptions {
   window?: number;
   /** Remove horizontal root travel so the performer dances in place. */
   inPlace?: boolean;
+  /** Playback rate: output time t samples the clip at start + t * speed. */
+  speed?: number;
 }
 
 export function bvhMotion(
@@ -93,7 +95,8 @@ export function bvhMotion(
   options: BvhOptions = {},
 ) {
   const start = options.start ?? 0,
-    window = options.window ?? 10;
+    window = options.window ?? 10,
+    speed = options.speed ?? 1;
   const root = new THREE.Group();
   root.add(bvh.skeleton.bones[0]!);
   const byName = new Map(bvh.skeleton.bones.map((b) => [b.name, b]));
@@ -118,7 +121,7 @@ export function bvhMotion(
   const duration = bvh.clip.duration;
   if (start >= duration) throw new Error(`BVH start ${start}s beyond clip ${duration}s`);
   function pose(time: number) {
-    const t = Math.min(duration, start + Math.max(0, time));
+    const t = Math.min(duration, start + Math.max(0, time) * speed);
     for (const { bone, property, interpolant } of tracks) {
       const value = interpolant.evaluate(t);
       if (property === "quaternion") bone.quaternion.fromArray(value).normalize();
@@ -140,29 +143,48 @@ export function bvhMotion(
   const srcLeg =
     p("leftHip").distanceTo(p("leftKnee")) + p("leftKnee").distanceTo(p("leftAnkle"));
   const scale = charLeg / srcLeg;
-  const forward0 = new THREE.Vector3().crossVectors(
-    p("chest").sub(p("hips")),
-    p("rightHip").sub(p("leftHip")),
-  );
+  // Facing: the torso normal, if it is mostly horizontal (standing, kneeling,
+  // lying on the side). Lying on the back or front it points at the ceiling or
+  // floor, so turn the hip axis toward the camera instead: a side view, the
+  // readable angle for bridges, crunches and push-ups.
+  const hipAxis = p("rightHip").sub(p("leftHip"));
+  const torsoNormal = new THREE.Vector3().crossVectors(p("chest").sub(p("hips")), hipAxis);
+  const flat = Math.hypot(torsoNormal.x, torsoNormal.z) < 0.5 * torsoNormal.length();
+  const forward0 = flat ? hipAxis : torsoNormal;
   const yaw = Math.atan2(forward0.x, forward0.z);
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
-  const samples: THREE.Vector3[] = [];
-  let lowest = Infinity;
-  for (let s = 0; s <= window; s += 1 / 30) {
-    pose(s);
-    samples.push(p("hips"));
-    for (const j of ["leftAnkle", "rightAnkle", "leftToe", "rightToe"] as const)
-      lowest = Math.min(lowest, p(j).y);
-  }
-  const centre = samples
-    .reduce((a, v) => a.add(v), new THREE.Vector3())
-    .divideScalar(samples.length);
   character.reset();
   const charLowest = Math.min(
     ...(["leftAnkle", "rightAnkle", "leftToe", "rightToe"] as const)
       .filter((j) => b[j])
       .map((j) => world(b[j]!).y),
   );
+  // Grounding: the lowest point of the body over the window touches the
+  // floor. Feet rest at the character's own ankle/toe height; other joints are
+  // centres inside the body, so they keep roughly their flesh radius (m) above
+  // it. Standing moves are grounded by the feet as before; floor moves by the
+  // back, hips or shoulders.
+  const radius: Partial<Record<SourceJoint, number>> = {
+    hips: 0.1, spine: 0.1, chest: 0.1, neck: 0.06, head: 0.1,
+    leftShoulder: 0.06, rightShoulder: 0.06, leftElbow: 0.04, rightElbow: 0.04,
+    leftWrist: 0.03, rightWrist: 0.03, leftHip: 0.08, rightHip: 0.08,
+    leftKnee: 0.06, rightKnee: 0.06,
+  };
+  const feet = ["leftAnkle", "rightAnkle", "leftToe", "rightToe"] as const;
+  const samples: THREE.Vector3[] = [];
+  let floor = Infinity; // in scaled source units: y * scale - clearance
+  for (let s = 0; s <= window; s += 1 / 30) {
+    pose(s);
+    samples.push(p("hips"));
+    for (const j of feet) floor = Math.min(floor, p(j).y * scale - charLowest);
+    for (const [j, r] of Object.entries(radius) as Array<[SourceJoint, number]>)
+      floor = Math.min(floor, p(j).y * scale - r);
+  }
+  const lowest = floor / scale;
+  const centre = samples
+    .reduce((a, v) => a.add(v), new THREE.Vector3())
+    .divideScalar(samples.length);
+  character.reset();
   const pelvisZ = world(b.hips!).z;
   const toCharacter = (v: THREE.Vector3) =>
     v
@@ -170,7 +192,7 @@ export function bvhMotion(
       .sub(new THREE.Vector3(centre.x, lowest, centre.z))
       .applyQuaternion(turn)
       .multiplyScalar(scale)
-      .add(new THREE.Vector3(0, charLowest, pelvisZ));
+      .add(new THREE.Vector3(0, 0, pelvisZ));
   const dir = (from: SourceJoint, to: SourceJoint) =>
     p(to).sub(p(from)).applyQuaternion(turn);
 

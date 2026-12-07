@@ -1,0 +1,108 @@
+{
+  "fps": 16,
+  "width": 832,
+  "height": 480,
+  "character": "models/mixamo/jeniffer.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "Golden Hour Aerobics · routine v3 (cut to the beat)",
+  "shots": [
+    {
+      "id": "s01-step-touch",
+      "motion": "animations/generated/kling-step-touch-1.bvh",
+      "start": 0.379,
+      "speed": 1.1,
+      "action": "does an energetic side-tap step, sweeping both arms up overhead",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s02-knee-lifts",
+      "motion": "animations/generated/kling-knee-lifts-1.bvh",
+      "start": 0.375,
+      "speed": 1.0,
+      "action": "does high knee lifts, touching the opposite elbow to each knee",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s03-side-lunges",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "action": "does deep side lunges, pressing both arms straight overhead",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s04-knee-lifts-medium",
+      "motion": "animations/generated/kling-knee-lifts-1.bvh",
+      "start": 0.438,
+      "speed": 0.833,
+      "framing": "medium",
+      "inPlace": true,
+      "seed": 2,
+      "action": "does high knee lifts with punchy elbow touches, smiling at the camera",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s05-hamstring-curls",
+      "motion": "animations/generated/kling-hamstring-curls-1.bvh",
+      "start": 0.412,
+      "speed": 1.012,
+      "action": "steps wide side to side, curling her heel back and pulling her arms down",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s06-hamstring-medium",
+      "motion": "animations/generated/kling-hamstring-curls-1.bvh",
+      "start": 0.412,
+      "speed": 1.012,
+      "framing": "medium",
+      "inPlace": true,
+      "seed": 3,
+      "action": "steps side to side pulling her arms down to her chest, smiling at the camera",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s07-side-lunges-orbit",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "does deep side lunges, pressing both arms straight overhead",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s08-step-touch-orbit",
+      "motion": "animations/generated/kling-step-touch-1.bvh",
+      "start": 0.431,
+      "speed": 0.963,
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "does an energetic side-tap step, sweeping both arms up overhead",
+      "bars": 2,
+      "duration": 0
+    }
+  ],
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 31.43,
+    "beatsPerBar": 4
+  }
+}

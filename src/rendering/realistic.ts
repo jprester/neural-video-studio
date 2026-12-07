@@ -32,9 +32,13 @@ export interface ReferenceOptions {
   /** "full" (default) frames the whole motion envelope; "medium" frames the
    * upper body (aim at the chest from 42% of the full distance, camera raised
    * to about eye level). */
-  framing?: "full" | "medium";
+  framing?: "full" | "medium" | "closeup";
+  /** Camera tilt above the horizon, degrees (looks down at the subject). */
+  elevation?: number;
   /** Seconds into a .bvh source clip where the shot starts. */
   animationStart?: number;
+  /** BVH playback rate (1 = as captured). */
+  animationSpeed?: number;
   /** Remove a .bvh clip's horizontal travel (dance in place). */
   inPlace?: boolean;
 }
@@ -60,11 +64,13 @@ export async function createRealisticRenderer(
   // clips (Mixamo) bind natively.
   let native: (time: number) => void;
   let clip: { name: string; duration: number; tracks: unknown[] };
-  if (/\.bvh(?:\?|$)/i.test(options.animation)) {
+  const bvhClip = /\.bvh(?:\?|$)/i.test(options.animation);
+  if (bvhClip) {
     const bvh = await new BVHLoader().loadAsync(options.animation);
     clip = bvh.clip;
     native = bvhMotion(character, bvh, {
       start: options.animationStart ?? 0,
+      speed: options.animationSpeed ?? 1,
       window: options.frames / options.fps,
       inPlace: options.inPlace ?? false,
     });
@@ -94,6 +100,17 @@ export async function createRealisticRenderer(
       sampleBoxes.push(box);
       bounds.union(box);
     }
+  // Retargeted motion is grounded from joint positions, which can't know how
+  // thick this character's body is: floor moves (bridges, side-lying) floated
+  // a few centimetres. Drop the whole performance so its lowest mesh point over
+  // the shot touches the floor. Standing clips already sit within a few
+  // millimetres, so they are left untouched.
+  if (bvhClip && Math.abs(bounds.min.y) > 0.02) {
+    const drop = new THREE.Vector3(0, -bounds.min.y, 0);
+    character.group.position.add(drop);
+    for (const box of sampleBoxes) box.translate(drop);
+    bounds.translate(drop);
+  }
   const center = bounds.getCenter(new THREE.Vector3()),
     size = bounds.getSize(new THREE.Vector3());
   const camera = new THREE.PerspectiveCamera(
@@ -132,18 +149,27 @@ export async function createRealisticRenderer(
     camera.position.z = center.z + (camera.position.z - center.z) * factor;
     camera.updateMatrixWorld(true);
   }
-  const medium = options.framing === "medium";
+  const medium = options.framing === "medium" || options.framing === "closeup";
+  const closeup = options.framing === "closeup";
+  // Close-ups aim at the upper chest and come about half as close again.
   const aim = medium
-    ? center.clone().add(new THREE.Vector3(0, size.y * 0.3, 0))
+    ? center.clone().add(new THREE.Vector3(0, size.y * (closeup ? 0.33 : 0.3), 0))
     : center.clone();
   const baseOffset = camera.position
     .clone()
     .sub(center)
-    .multiplyScalar(medium ? 0.42 : 1);
+    .multiplyScalar(closeup ? 0.3 : medium ? 0.42 : 1);
   // Medium shots: camera near eye level, tilted down to the chest. A level
   // camera at chest height looks up at the face, which reads as a downcast
   // gaze in neural renders.
   if (medium) baseOffset.y += size.y * 0.1;
+  // Elevation: swing the camera up around the aim point, keeping its distance.
+  // Floor moves need it: at floor level nothing tells SCAIL there is a floor,
+  // and lying performers render levitating (session 5).
+  if (options.elevation) {
+    const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), baseOffset).normalize();
+    baseOffset.applyAxisAngle(side, -THREE.MathUtils.degToRad(options.elevation));
+  }
   camera.position.copy(aim).add(baseOffset);
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);

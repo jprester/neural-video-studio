@@ -11,6 +11,8 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { addSoundtrack } from "./lib/music";
 import {
   CHUNK_FRAMES,
   chunks,
@@ -20,8 +22,10 @@ import {
   promptFor,
   shotExportArgs,
   validateProduction,
+  leadFrames,
+  totalCutFrames,
   FRAMED_VIEWS,
-  MEDIUM_CROP,
+  FRAMING_CROP,
   type Production,
   type Shot,
   type ViewName,
@@ -55,7 +59,11 @@ interface CompiledChunk { index: number; start: number; rgb: string; mask: strin
 const shots: Array<{ id: string; key: string; passes: string; chunks: CompiledChunk[] }> = [];
 for (const shot of production.shots) {
   const args = shotExportArgs(production, shot);
-  const key = JSON.stringify(args);
+  // The key also hashes the motion file, so re-converted motion (same path,
+  // new content) re-exports the shot instead of reusing stale passes.
+  const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");
+  const motionHash = createHash("sha1").update(await readFile(path.join(assetRoot, shot.motion))).digest("hex");
+  const key = JSON.stringify({ args, motionHash });
   const cached = previous.shots.find((s) => s.id === shot.id && s.key === key);
   let passes: string;
   if (cached && existsSync(path.join(cached.passes, "scail", "driving.mp4"))) {
@@ -90,43 +98,47 @@ for (const shot of production.shots) {
   shots.push({ id: shot.id, key, passes, chunks: shotChunks });
 }
 
-// Previs: every shot's RGB render trimmed to its cut length, back to back.
+// Previs: every shot's RGB render trimmed to its cut (after the lead frames), back to back.
 const previs = path.join(out, "previs.mp4");
 ffmpeg([
   "-y",
   ...shots.flatMap((s) => ["-i", path.join(s.passes, "rgb", "rgb.mp4")]),
   "-filter_complex",
   production.shots
-    .map((shot, i) => `[${i}]trim=end_frame=${cutFrames(shot, production.fps)},setpts=PTS-STARTPTS[v${i}]`)
+    .map((shot, i) => `[${i}]trim=start_frame=${leadFrames(shot, production.fps)}:end_frame=${leadFrames(shot, production.fps) + cutFrames(shot, production.fps)},setpts=PTS-STARTPTS[v${i}]`)
     .join(";") +
     `;${production.shots.map((_, i) => `[v${i}]`).join("")}concat=n=${shots.length}:v=1:a=0`,
   "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", previs,
 ]);
+await addSoundtrack(previs, production, totalCutFrames(production));
 
 // GPU session plan for comfy:batch.
 const mv = multiView(production);
 const ref = production.performer.reference;
 // SCAIL-2 takes framing from the reference images, so medium shots get
 // waist-up references: given ones, else auto-cropped from the full-body set.
-const mediumRefs: Partial<Record<ViewName, string>> = {};
-if (production.shots.some((s) => s.framing === "medium")) {
+// Close-ups get chest-up crops the same way.
+const framedRefs: Record<string, Partial<Record<ViewName, string>>> = {};
+for (const framing of ["medium", "closeup"] as const) {
+  if (!production.shots.some((s) => s.framing === framing)) continue;
   await mkdir(path.join(out, "refs"), { recursive: true });
+  const refs: Partial<Record<ViewName, string>> = (framedRefs[framing] = {});
   for (const view of FRAMED_VIEWS) {
     const source = ref[view];
     if (!source) continue;
-    const given = production.performer.referenceMedium?.[view];
+    const given = framing === "medium" ? production.performer.referenceMedium?.[view] : undefined;
     if (given) {
-      mediumRefs[view] = path.join(mediaRoot, given);
+      refs[view] = path.join(mediaRoot, given);
       continue;
     }
-    const target = path.join(out, "refs", `${view}-medium.png`);
-    ffmpeg(["-y", "-i", path.join(mediaRoot, source), "-vf", `${MEDIUM_CROP},scale=${production.width}:${production.height}`, target]);
-    mediumRefs[view] = target;
+    const target = path.join(out, "refs", `${view}-${framing}.png`);
+    ffmpeg(["-y", "-i", path.join(mediaRoot, source), "-vf", `${FRAMING_CROP[framing]},scale=${production.width}:${production.height}:flags=lanczos`, target]);
+    refs[view] = target;
   }
 }
 function referencesFor(shot: Shot) {
   const view = (v: ViewName) =>
-    (shot.framing === "medium" && mediumRefs[v]) || path.join(mediaRoot, ref[v]!);
+    (shot.framing && framedRefs[shot.framing]?.[v]) || path.join(mediaRoot, ref[v]!);
   const r: Record<string, string> = { "5.inputs.image": view("front") };
   if (mv) {
     r["40.inputs.image"] = view("side");

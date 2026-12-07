@@ -8,10 +8,12 @@ import {
   promptFor,
   renderFrames,
   shotAt,
+  leadFrames,
   shotExportArgs,
   shotRenderOptions,
   totalCutFrames,
   validateProduction,
+  barSeconds,
   type Production,
 } from "../src/timeline/shotList";
 
@@ -34,12 +36,18 @@ test("shots render in Wan chunks of 81 + 76k frames that cover the cut", () => {
   assert.equal(renderFrames({ ...base.shots[0]!, duration: 15 }, 16), 81 + 76 * 3);
 });
 
-test("edit timeline maps global frames to shot-local frames", () => {
+test("the edit skips up to 6 lead frames when the render has spare ones", () => {
+  assert.equal(leadFrames(base.shots[0]!, 16), 1); // 81 rendered, 80 cut
+  assert.equal(leadFrames(base.shots[1]!, 16), 6); // 157 rendered, 128 cut
+  assert.equal(leadFrames({ ...base.shots[0]!, duration: 81 / 16 }, 16), 0);
+});
+
+test("edit timeline maps global frames to shot-local render frames", () => {
   assert.equal(totalCutFrames(base), 208);
-  assert.deepEqual([shotAt(base, 0).shot.id, shotAt(base, 0).local], ["a", 0]);
-  assert.deepEqual([shotAt(base, 79).shot.id, shotAt(base, 79).local], ["a", 79]);
-  assert.deepEqual([shotAt(base, 80).shot.id, shotAt(base, 80).local], ["b", 0]);
-  assert.deepEqual([shotAt(base, 999).shot.id, shotAt(base, 999).local], ["b", 127]);
+  assert.deepEqual([shotAt(base, 0).shot.id, shotAt(base, 0).local], ["a", 1]);
+  assert.deepEqual([shotAt(base, 79).shot.id, shotAt(base, 79).local], ["a", 80]);
+  assert.deepEqual([shotAt(base, 80).shot.id, shotAt(base, 80).local], ["b", 6]);
+  assert.deepEqual([shotAt(base, 999).shot.id, shotAt(base, 999).local], ["b", 133]);
 });
 
 test("previs render options and export flags describe the same shot", () => {
@@ -53,7 +61,7 @@ test("previs render options and export flags describe the same shot", () => {
     for (const [flag, value] of [
       ["--width", o.width], ["--height", o.height], ["--fps", o.fps], ["--frames", o.frames],
       ["--camera", o.cameraPath], ["--orbit-degrees", o.orbitDegrees], ["--framing", o.framing],
-      ["--animation-start", o.animationStart], ["--in-place", o.inPlace],
+      ["--animation-start", o.animationStart], ["--animation-speed", o.animationSpeed], ["--in-place", o.inPlace], ["--elevation", o.elevation],
     ] as const)
       assert.equal(flags.get(flag), String(value), flag);
   }
@@ -76,6 +84,25 @@ test("prompt carries performer, action, framing and scene", () => {
   assert.equal(estimateGpu(base).chunks, 3);
 });
 
+test("bars snap cuts to the nearest frame of each bar line, without drift", () => {
+  // 126.3 BPM: a bar is 1.9002 s = 30.40 frames at 16 fps.
+  const music = { file: "m.m4a", bpm: 126.3, start: 0 };
+  const shot = { ...base.shots[0]!, duration: 0 };
+  const shots = Array.from({ length: 10 }, (_, i) => ({ ...shot, id: `b${i}`, bars: 2 }));
+  const p = validateProduction({ ...base, music, shots });
+  const frames = p.shots.map((s) => cutFrames(s, p.fps));
+  assert.deepEqual(frames.slice(0, 3), [61, 61, 60]);
+  // 20 bars end on frame round(20 * 1.9002 * 16) = 608: rounding never accumulates.
+  assert.equal(totalCutFrames(p), Math.round(20 * barSeconds(p) * 16));
+  assert.equal(shots[0]!.duration, 0, "input is not mutated");
+  // Mixed: a fixed-duration shot moves the bar position on.
+  const mixed = validateProduction({ ...base, music, shots: [{ ...shot, id: "x", duration: 1 }, { ...shot, id: "y", bars: 1 }] });
+  assert.equal(totalCutFrames(mixed), Math.round((1 + barSeconds(mixed)) * 16));
+  assert.throws(() => validateProduction({ ...base, shots: [{ ...shot, bars: 2 }] }), /needs production music/);
+  assert.throws(() => validateProduction({ ...base, shots: [{ ...base.shots[0]!, speed: 0 }] }), /speed must be > 0/);
+});
+
 test("checked-in shot lists are valid", () => {
-  validateProduction(JSON.parse(readFileSync("shots/golden-hour-v1.json", "utf8")) as Production);
+  for (const f of ["golden-hour-v1", "golden-hour-v2", "golden-hour-v3", "golden-hour-v4", "golden-hour-v5"])
+    validateProduction(JSON.parse(readFileSync(`shots/${f}.json`, "utf8")) as Production);
 });

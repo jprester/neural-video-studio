@@ -1,6 +1,6 @@
 // Assemble a production after its GPU session: join each shot's chunks (later
 // chunks drop their first 5 frames, which repeat the previous chunk), trim to
-// the shot's cut length and concatenate the shots. Also writes a comparison
+// the shot's cut length (after the lead frames that can carry a reference artefact) and concatenate the shots. Also writes a comparison
 // with the previs stacked above the neural render.
 //
 // yarn shots:assemble shots/golden-hour-v1.json
@@ -10,11 +10,13 @@ import {
   CHUNK_OVERLAP,
   chunks,
   cutFrames,
+  leadFrames,
   validateProduction,
   type Production,
 } from "../src/timeline/shotList";
 import { latestOutput } from "./comfy-batch";
 import { ffmpeg, probe } from "./lib/media";
+import { addSoundtrack } from "./lib/music";
 
 const file = process.argv[2];
 if (!file) throw new Error("usage: shots:assemble shots/NAME.json");
@@ -32,7 +34,8 @@ for (const [s, shot] of production.shots.entries()) {
   for (const chunk of chunks(shot, production.fps)) {
     const video = await latestOutput(runs, `${name}-${shot.id}-c${chunk.index + 1}`, "26");
     inputs.push("-i", video);
-    const skip = chunk.index === 0 ? 0 : CHUNK_OVERLAP;
+    // The first chunk skips the lead frames (reference artefact, see leadFrames).
+    const skip = chunk.index === 0 ? leadFrames(shot, production.fps) : CHUNK_OVERLAP;
     filters.push(`[${n}:v]trim=start_frame=${skip},setpts=PTS-STARTPTS,fps=${production.fps},scale=${production.width}:${production.height}[c${n}]`);
     parts.push(`[c${n}]`);
     n++;
@@ -52,11 +55,12 @@ ffmpeg([
 const expected = production.shots.reduce((t, s) => t + cutFrames(s, production.fps), 0);
 const got = probe(final).frames;
 if (got !== expected) throw new Error(`final.mp4 has ${got} frames, expected ${expected}`);
+await addSoundtrack(final, production, expected);
 
 const compare = path.join(out, "final-vs-previs.mp4");
 ffmpeg([
   "-y", "-i", path.join(out, "previs.mp4"), "-i", final,
-  "-filter_complex", "[0][1]vstack=2",
+  "-filter_complex", "[0:v][1:v]vstack=2[v]", "-map", "[v]", "-map", "1:a?", "-c:a", "copy",
   "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", compare,
 ]);
 console.log(`${expected} frames (${(expected / production.fps).toFixed(1)} s)`);

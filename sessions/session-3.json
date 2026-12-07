@@ -1,0 +1,77 @@
+{
+ "session": "GPU session 3: routine v2 extras (run after productions/golden-hour-v2/session.json)",
+ "jobs": [
+  {
+   "label": "s3-v2-knee-lifts-medium-s5",
+   "workflow": "workflows/scail2-animate-multiview.api.json",
+   "upload": {
+    "1.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s03-knee-lifts-medium-c1-rgb.mp4",
+    "3.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s03-knee-lifts-medium-c1-mask.mp4",
+    "5.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/front-medium.png",
+    "40.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/side-medium.png",
+    "41.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/back-medium.png",
+    "42.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_closeup.png"
+   },
+   "set": {
+    "11.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, does high knee lifts with punchy elbow touches, smiling at the camera, waist-up shot at eye level, detailed natural face, plain light gray studio backdrop, soft even lighting. Natural proportions, realistic skin and fabric, sharp focus, steady camera.",
+    "23.inputs.noise_seed": 5,
+    "20.inputs.width": 832,
+    "20.inputs.height": 480
+   }
+  },
+  {
+   "label": "s3-v2-lunges-medium-s5",
+   "workflow": "workflows/scail2-animate-multiview.api.json",
+   "upload": {
+    "1.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s06-lunges-medium-c1-rgb.mp4",
+    "3.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s06-lunges-medium-c1-mask.mp4",
+    "5.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/front-medium.png",
+    "40.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/side-medium.png",
+    "41.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/back-medium.png",
+    "42.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_closeup.png"
+   },
+   "set": {
+    "11.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, lunges side to side with arms pressing overhead, full of energy, waist-up shot at eye level, detailed natural face, plain light gray studio backdrop, soft even lighting. Natural proportions, realistic skin and fabric, sharp focus, steady camera.",
+    "23.inputs.noise_seed": 5,
+    "20.inputs.width": 832,
+    "20.inputs.height": 480
+   }
+  },
+  {
+   "label": "s3-v2-side-lunges-720p",
+   "workflow": "workflows/scail2-animate-multiview.api.json",
+   "upload": {
+    "1.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s04-side-lunges-c1-rgb.mp4",
+    "3.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s04-side-lunges-c1-mask.mp4",
+    "5.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_front.png",
+    "40.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_side.png",
+    "41.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_back.png",
+    "42.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_closeup.png"
+   },
+   "set": {
+    "11.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, does deep side lunges, pressing both arms straight overhead, full body visible, plain light gray studio backdrop, soft even lighting. Natural proportions, realistic skin and fabric, sharp focus, steady camera.",
+    "23.inputs.noise_seed": 1,
+    "20.inputs.width": 1280,
+    "20.inputs.height": 704
+   }
+  },
+  {
+   "label": "s3-v2-knee-lifts-medium-720p",
+   "workflow": "workflows/scail2-animate-multiview.api.json",
+   "upload": {
+    "1.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s03-knee-lifts-medium-c1-rgb.mp4",
+    "3.inputs.file": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/chunks/s03-knee-lifts-medium-c1-mask.mp4",
+    "5.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/front-medium.png",
+    "40.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/side-medium.png",
+    "41.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/productions/golden-hour-v2/refs/back-medium.png",
+    "42.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/benchmark-v1/staging/blonde_closeup.png"
+   },
+   "set": {
+    "11.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, does high knee lifts with punchy elbow touches, smiling at the camera, waist-up shot at eye level, detailed natural face, plain light gray studio backdrop, soft even lighting. Natural proportions, realistic skin and fabric, sharp focus, steady camera.",
+    "23.inputs.noise_seed": 2,
+    "20.inputs.width": 1280,
+    "20.inputs.height": 704
+   }
+  }
+ ]
+}
