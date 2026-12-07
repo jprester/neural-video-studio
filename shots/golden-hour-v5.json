@@ -71,7 +71,8 @@
       "framing": "closeup",
       "inPlace": true,
       "seed": 4,
-      "action": "tucks a loose strand of hair behind her ear, then tilts her head and smiles at the camera"
+      "action": "tucks a loose strand of hair behind her ear, then tilts her head and smiles at the camera",
+      "character": "models/mixamo/jeniffer.fbx"
     },
     {
       "id": "s07-jumping-jacks",
@@ -115,14 +116,15 @@
       "framing": "closeup",
       "inPlace": true,
       "seed": 5,
-      "action": "wipes sweat from her forehead with the back of her wrist, exhales and smiles, slightly out of breath"
+      "action": "wipes sweat from her forehead with the back of her wrist, exhales and smiles, slightly out of breath",
+      "character": "models/mixamo/jeniffer.fbx"
     },
     {
       "id": "s11-glute-bridges",
       "motion": "animations/generated/kling-glute-bridges-1.bvh",
       "start": 0.1,
-      "speed": 1.0,
-      "bars": 2,
+      "speed": 1.5,
+      "bars": 1,
       "duration": 0,
       "action": "lies on her back on a blue exercise mat doing glute bridges, lifting her hips high",
       "elevation": 20
@@ -131,11 +133,20 @@
       "id": "s12-side-leg-lifts",
       "motion": "animations/generated/kling-side-leg-lifts-1.bvh",
       "start": 0.1,
-      "speed": 1.0,
-      "bars": 2,
+      "speed": 1.5,
+      "bars": 1,
       "duration": 0,
       "action": "lies on her side on a blue exercise mat, propped on her elbow, lifting her top leg high",
       "elevation": 20
+    },
+    {
+      "id": "s12b-cross-punches",
+      "motion": "animations/generated/kling-cross-punches-1.bvh",
+      "start": 0.458,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "action": "punches right and left across her chest with bouncing knees, smiling at the camera"
     },
     {
       "id": "s13-jumping-jacks-orbit",
@@ -158,7 +169,8 @@
       "framing": "closeup",
       "inPlace": true,
       "seed": 6,
-      "action": "turns her head to the camera, tilts it playfully and breaks into a bright smile, hands on her hips"
+      "action": "turns her head to the camera, tilts it playfully and breaks into a bright smile, hands on her hips",
+      "character": "models/mixamo/jeniffer.fbx"
     }
   ],
   "music": {

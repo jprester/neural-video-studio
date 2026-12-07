@@ -29,6 +29,9 @@ export interface Shot {
   camera?: "static" | "orbit";
   orbitDegrees?: number;
   inPlace?: boolean;
+  /** Rig for this shot, overriding the production's `character`, e.g. a
+   * realistic head for close-ups (SCAIL reads the rendered previs). */
+  character?: string;
   /** Camera tilt above the horizon in degrees (floor moves: ~20). */
   elevation?: number;
   /** What the performer does, inserted into the prompt. */
@@ -181,7 +184,7 @@ export function shotRenderOptions(
   asset: (file: string) => string,
 ): ReferenceOptions {
   return {
-    character: asset(p.character),
+    character: asset(shot.character ?? p.character),
     animation: asset(shot.motion),
     width: p.width,
     height: p.height,
@@ -202,7 +205,7 @@ export function shotRenderOptions(
 export function shotExportArgs(p: Production, shot: Shot) {
   return [
     "--mode", "native",
-    "--character", p.character,
+    "--character", shot.character ?? p.character,
     "--animation", shot.motion,
     "--width", String(p.width),
     "--height", String(p.height),
