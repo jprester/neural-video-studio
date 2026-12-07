@@ -4,6 +4,15 @@ One row per run. Details live in each run's `run.json`. Cost = GPU $/h × wall s
 
 | Date | Shot | Model / mode | Steps | Seed | Res × frames | Wall s | $ | Pose err | Visual notes | Run dir |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | RTX PRO 6000 Blackwell 96 GB (US-NE-1, Secure) | 2.69 | ~5.5 (SCAIL-only weights) | ~17 | 0.74 (balance 6.07 → 5.33) | session 4: routine v3 cut to music, 8 chunks, all succeeded; pod terminated and confirmed gone |
+| 2026-12-07 | golden-hour-v3-s01-step-touch-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 135 | 0.101 | – | retimed 0.963, plant on cut; incl. model load | `runs/golden-hour-v3-s01-step-touch-c1-2026-12-07T15-54-00-409Z-e27e64` |
+| 2026-12-07 | golden-hour-v3-s02-knee-lifts-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 61 | 0.045 | – | retimed 0.833 | `runs/golden-hour-v3-s02-knee-lifts-c1-2026-12-07T15-56-21-990Z-42d20b` |
+| 2026-12-07 | golden-hour-v3-s03-side-lunges-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 61 | 0.045 | – | retimed 1.158 (half-time) | `runs/golden-hour-v3-s03-side-lunges-c1-2026-12-07T15-57-29-363Z-99ff33` |
+| 2026-12-07 | golden-hour-v3-s04-knee-lifts-medium-c1 | SCAIL-2 (animate-multiview) | 6 | 2 | 832×480 × 81 | 61 | 0.046 | – | head fix confirmed: face up to camera | `runs/golden-hour-v3-s04-knee-lifts-medium-c1-2026-12-07T15-58-37-068Z-e1b975` |
+| 2026-12-07 | golden-hour-v3-s05-hamstring-curls-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 61 | 0.046 | – | retimed 1.012 | `runs/golden-hour-v3-s05-hamstring-curls-c1-2026-12-07T15-59-47-246Z-1b913c` |
+| 2026-12-07 | golden-hour-v3-s06-hamstring-medium-c1 | SCAIL-2 (animate-multiview) | 6 | 3 | 832×480 × 81 | 63 | 0.047 | – | medium, face to camera | `runs/golden-hour-v3-s06-hamstring-medium-c1-2026-12-07T16-00-57-169Z-f678f3` |
+| 2026-12-07 | golden-hour-v3-s07-side-lunges-orbit-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 61 | 0.046 | – | 30° orbit | `runs/golden-hour-v3-s07-side-lunges-orbit-c1-2026-12-07T16-02-09-465Z-5f544f` |
+| 2026-12-07 | golden-hour-v3-s08-step-touch-orbit-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 61 | 0.046 | – | 30° orbit | `runs/golden-hour-v3-s08-step-touch-orbit-c1-2026-12-07T16-03-21-220Z-32b9e8` |
 | 2026-12-07 | RTX PRO 6000 Blackwell 96 GB (US-NE-1, Secure) | 2.69 | ~6.5 (SCAIL-only weights, 7 files) | ~24 | 1.01 (balance 7.08 → 6.07) | session 3: routine v2 (6 chunks) + 4 extras, all succeeded; pod terminated and confirmed gone |
 | 2026-12-07 | golden-hour-v2-s01-step-touch-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 152 | 0.114 | – | routine v2 shot 1 (Kling-derived side taps); incl. model load; clean | `runs/golden-hour-v2-s01-step-touch-c1-2026-12-07T15-10-43-551Z-c3d105` |
 | 2026-12-07 | golden-hour-v2-s02-knee-lifts-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 61 | 0.046 | – | knee lifts, full body, clean | `runs/golden-hour-v2-s02-knee-lifts-c1-2026-12-07T15-13-21-343Z-70460a` |

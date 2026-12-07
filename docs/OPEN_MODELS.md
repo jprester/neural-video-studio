@@ -129,3 +129,9 @@ Curated clips in `../../videos/neural-video-studio/highlights/2026-12-07-s3/inde
 - **The head-down bug was in the converter:** SMPL's head joint sits forward of the neck, and the retargeter aims the neck along neck→head, which tipped every head down about 29°. `smpl_to_bvh.py` now uses upright spine, neck and head offsets. The renders above predate the fix.
 - **Lead-frame skip:** the white blob is gone from the shot starts.
 - **Timing:** downloading only the 7 SCAIL files took 6.5 min (US-NE-1). Four-view 480p chunks took about 61 s and 720p about 223 s, roughly half of session 2's times.
+
+## Session 4 findings (7 December 2026, RTX PRO 6000, $2.69/h, $0.74 total)
+
+- **Routine v3, cut to music:** 8 two-bar shots over 16 bars of the user's track, 30.4 s, final.mp4 with AAC audio. The whole session took 17 min of pod time (5.5 min of weight downloads, then about 61 s per chunk).
+- **The head-tilt fix holds in SCAIL renders:** both medium shots face the camera.
+- **Retimed motion (speed 0.83 to 1.16) renders cleanly:** no new artefacts.
