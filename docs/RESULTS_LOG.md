@@ -4,6 +4,7 @@ One row per run. Details live in each run's `run.json`. Cost = GPU $/h × wall s
 
 | Date | Shot | Model / mode | Steps | Seed | Res × frames | Wall s | $ | Pose err | Visual notes | Run dir |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | A100 SXM 80 GB (US-WA-1, Secure) | 2.19 | ~11 (GVHMR setup 3 min, 6 clips × ~55 s) | 11 | 0.46 (balance 7.54 → 7.08) | video-to-motion pilot: 6 Kling clips → GVHMR → BVH, all succeeded; RTX 4090/3090/6000 Ada sold out at create time; pod terminated and confirmed gone |
 | 2026-12-07 | RTX PRO 6000 Blackwell 96 GB (US-MO-2, Secure) | 2.69 | ~31 (pod boot + 79 GB weights in 1801 s, 5× slower than session 1) | 66 | 2.83 (balance 10.37 → 7.54) | 17 generations (6-chunk routine + 11 comparisons); pod terminated and confirmed gone |
 | 2026-12-07 | golden-hour-v1-s01-jacks-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 261 | 0.195 | – | routine shot 1; first job incl. model load; white blob on frame 0 | `runs/golden-hour-v1-s01-jacks-c1-2026-12-07T06-58-53-305Z-41d810` |
 | 2026-12-07 | golden-hour-v1-s02-salsa-medium-c1 | SCAIL-2 (animate-multiview) | 6 | 1 | 832×480 × 81 | 80 | 0.060 | – | meant medium, came out full body (reference framing wins) | `runs/golden-hour-v1-s02-salsa-medium-c1-2026-12-07T07-03-19-818Z-ddb279` |
