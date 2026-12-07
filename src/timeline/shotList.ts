@@ -1,0 +1,178 @@
+// A production is an ordered shot list: each shot names its motion clip,
+// framing, camera and action. The browser previs and the Node compiler both
+// derive render options from this file, so what you scrub is what gets sent to
+// the GPU. Shots are generated in Wan-sized chunks (81 frames, 5-frame
+// overlap) and trimmed to their duration in the edit.
+import type { ReferenceOptions } from "../rendering/realistic";
+
+export const CHUNK_FRAMES = 81;
+export const CHUNK_OVERLAP = 5;
+export const CHUNK_STEP = CHUNK_FRAMES - CHUNK_OVERLAP;
+
+export type ViewName = "front" | "side" | "back" | "closeup";
+export interface Shot {
+  id: string;
+  /** Asset path under the asset root, e.g. animations/cmu/14_06.bvh. */
+  motion: string;
+  /** Seconds into the clip (BVH). */
+  start?: number;
+  /** Seconds in the edit. */
+  duration: number;
+  framing?: "full" | "medium";
+  camera?: "static" | "orbit";
+  orbitDegrees?: number;
+  inPlace?: boolean;
+  /** What the performer does, inserted into the prompt. */
+  action: string;
+  seed?: number;
+}
+export interface Production {
+  title: string;
+  fps: number;
+  width: number;
+  height: number;
+  /** Character rig under the asset root. */
+  character: string;
+  performer: {
+    description: string;
+    /** Reference images under the media root (front required). */
+    reference: Partial<Record<ViewName, string>> & { front: string };
+    /** Waist-up versions for medium shots. SCAIL-2 takes framing from the
+     * reference, so a medium shot needs medium references. Missing views are
+     * auto-cropped from `reference` by the compiler. */
+    referenceMedium?: Partial<Record<ViewName, string>>;
+  };
+  /** Backdrop/lighting sentence shared by every shot. */
+  scene: string;
+  seed?: number;
+  shots: Shot[];
+}
+
+/** Frames the edit uses from a shot. */
+export function cutFrames(shot: Shot, fps: number) {
+  return Math.round(shot.duration * fps);
+}
+/** Frames to render: the smallest 81 + 76k that covers the cut. */
+export function renderFrames(shot: Shot, fps: number) {
+  const need = cutFrames(shot, fps);
+  return CHUNK_FRAMES + CHUNK_STEP * Math.max(0, Math.ceil((need - CHUNK_FRAMES) / CHUNK_STEP));
+}
+/** Chunk windows into the rendered frames. */
+export function chunks(shot: Shot, fps: number) {
+  const count = (renderFrames(shot, fps) - CHUNK_FRAMES) / CHUNK_STEP + 1;
+  return Array.from({ length: count }, (_, index) => ({ index, start: index * CHUNK_STEP }));
+}
+export function multiView(production: Production) {
+  const r = production.performer.reference;
+  return !!(r.side && r.back && r.closeup);
+}
+
+export function validateProduction(p: Production) {
+  const errors: string[] = [];
+  if (!Number.isInteger(p.fps) || p.fps <= 0) errors.push("fps must be a positive integer");
+  if (p.width % 32 || p.height % 32 || p.width <= 0 || p.height <= 0)
+    errors.push("width/height must be positive multiples of 32");
+  if (!p.performer?.reference?.front) errors.push("performer.reference.front is required");
+  const r = p.performer?.reference ?? {};
+  const extra = [r.side, r.back, r.closeup].filter(Boolean).length;
+  if (extra !== 0 && extra !== 3) errors.push("give either only a front reference or all four views");
+  if (!p.shots?.length) errors.push("no shots");
+  const ids = new Set<string>();
+  for (const s of p.shots ?? []) {
+    if (!/^[a-z0-9-]+$/i.test(s.id)) errors.push(`shot id "${s.id}" must be alphanumeric/dashes`);
+    if (ids.has(s.id)) errors.push(`duplicate shot id ${s.id}`);
+    ids.add(s.id);
+    if (!(s.duration > 0)) errors.push(`${s.id}: duration must be > 0`);
+    else if (Math.abs(s.duration * p.fps - Math.round(s.duration * p.fps)) > 1e-6)
+      errors.push(`${s.id}: duration must span whole frames at ${p.fps} fps`);
+    if ((s.start ?? 0) < 0) errors.push(`${s.id}: start must be >= 0`);
+    if (!s.motion) errors.push(`${s.id}: motion is required`);
+    if (!s.action) errors.push(`${s.id}: action is required`);
+  }
+  if (errors.length) throw new Error(`Invalid production "${p.title}":\n- ${errors.join("\n- ")}`);
+  return p;
+}
+
+/** Edit timeline: where each shot starts, in frames. */
+export function timeline(p: Production) {
+  let at = 0;
+  return p.shots.map((shot) => {
+    const entry = { shot, startFrame: at, frames: cutFrames(shot, p.fps) };
+    at += entry.frames;
+    return entry;
+  });
+}
+export function totalCutFrames(p: Production) {
+  return p.shots.reduce((n, s) => n + cutFrames(s, p.fps), 0);
+}
+export function shotAt(p: Production, frame: number) {
+  const entries = timeline(p);
+  const entry =
+    entries.find((e) => frame < e.startFrame + e.frames) ?? entries[entries.length - 1]!;
+  return { ...entry, index: entries.indexOf(entry), local: Math.min(frame - entry.startFrame, entry.frames - 1) };
+}
+
+export function promptFor(p: Production, shot: Shot) {
+  const framing =
+    shot.framing === "medium"
+      ? "waist-up shot at eye level, detailed natural face"
+      : "full body visible";
+  return `${p.performer.description}, ${shot.action}, ${framing}, ${p.scene} Natural proportions, realistic skin and fabric, sharp focus, steady camera.`;
+}
+
+/** Renderer options for a shot; `asset` maps an asset-root path to a URL. */
+export function shotRenderOptions(
+  p: Production,
+  shot: Shot,
+  asset: (file: string) => string,
+): ReferenceOptions {
+  return {
+    character: asset(p.character),
+    animation: asset(shot.motion),
+    width: p.width,
+    height: p.height,
+    fps: p.fps,
+    frames: renderFrames(shot, p.fps),
+    bpm: 126,
+    fitModes: ["native"],
+    cameraPath: shot.camera ?? "static",
+    orbitDegrees: shot.orbitDegrees ?? 30,
+    framing: shot.framing ?? "full",
+    animationStart: shot.start ?? 0,
+    inPlace: shot.inPlace ?? false,
+  };
+}
+/** The same options as export-passes CLI flags. */
+export function shotExportArgs(p: Production, shot: Shot) {
+  return [
+    "--mode", "native",
+    "--character", p.character,
+    "--animation", shot.motion,
+    "--width", String(p.width),
+    "--height", String(p.height),
+    "--fps", String(p.fps),
+    "--frames", String(renderFrames(shot, p.fps)),
+    "--camera", shot.camera ?? "static",
+    "--orbit-degrees", String(shot.orbitDegrees ?? 30),
+    "--framing", shot.framing ?? "full",
+    "--animation-start", String(shot.start ?? 0),
+    "--in-place", String(shot.inPlace ?? false),
+  ];
+}
+
+/** GPU time per chunk measured in session 2 (RTX PRO 6000, 6-step SCAIL-2):
+ * ~68 s single reference, ~80 s four views; 720p ~409 s (≈ pixels^1.8). */
+export function estimateGpu(p: Production, pricePerHour = 2.69) {
+  // Attention cost grows faster than pixel count: 720p measured ~4.3x 480p.
+  const pixels = (p.width * p.height) / (832 * 480);
+  const perChunk = (multiView(p) ? 80 : 68) * Math.pow(pixels, 1.8);
+  const count = p.shots.reduce((n, s) => n + chunks(s, p.fps).length, 0);
+  const seconds = count * perChunk;
+  return { chunks: count, seconds, usd: (seconds / 3600) * pricePerHour };
+}
+
+/** Views whose framing must match the shot (the close-up is framing-neutral). */
+export const FRAMED_VIEWS: ViewName[] = ["front", "side", "back"];
+/** Waist-up crop of a full-body reference: top 55% of the frame, centred,
+ * scaled back to the full size (assumes the figure spans the frame height). */
+export const MEDIUM_CROP = "crop=iw*0.55:ih*0.55:(iw-iw*0.55)/2:0";

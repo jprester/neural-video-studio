@@ -59,6 +59,7 @@ Workflows in `workflows/` are flat API graphs built from the official templates 
 | `scail2-animate` | SCAIL-2 animation mode | `1.file` driving RGB, `3.file` mask (person 0 blue on black), `5.image` reference, `11.text` prompt, `23.noise_seed` |
 | `scail2-animate-multiview` | + extra reference views | adds `40/41/42.image` (side, back, close-up) |
 | `scail2-extend` | next chunk from the previous one | adds `30.file` previous chunk; drop its first 5 frames when joining |
+| `scail2-extend-multiview` | extend with 4 reference views | multiview inputs plus `30.file` |
 | `scail2-replace(-multiview)` | replace the person in an existing video | `1.file` scene video, `3.file` mask blue on **white** |
 | `vace-depth` / `vace-depth-noref` | VACE depth control (+ reference) | `1.file` depth, `3.image` reference, `8.text` prompt, `4.unet_name` 14B or 1.3B |
 | `qwen-edit-turnaround` | Qwen-Image-Edit-2511 turnaround sheet | `1.image` concept art (full body), `8.prompt` |
@@ -72,7 +73,7 @@ Cost policy for occasional sessions (1–2 hours a week, irregular): **no persis
 1. Agree on GPU, price, duration and cap in chat. Claude creates the pod only after an explicit go.
 2. Official ComfyUI template, container disk ≥150 GB, CUDA floor pinned. Prefer RTX PRO 6000 96 GB (no offloading at fp16); compare a 48 GB A40/A6000 later for cost per second.
 3. Inside the pod: arm a stop timer, e.g. `nohup sh -c 'sleep 2h; runpodctl pod stop $RUNPOD_POD_ID' >/dev/null 2>&1 &` (REST has no stop-timer field), then run `bash pod/setup-models.sh all`.
-4. Export API workflows, then run the benchmark with `yarn comfy:run`.
+4. Run the session plan in one go: `yarn comfy:batch sessions/session-N.json --server URL` (validate first with `--dry-run`; `--only label,label` reruns single jobs). Single jobs: `yarn comfy:run`.
 5. Download results (automatic), then **terminate** the pod and confirm with a fresh read that it is gone.
 
 The template's proxy needs the `COMFYUI_PASSWORD` set at pod creation. Keep sessions short anyway.
@@ -106,3 +107,15 @@ Full table in [RESULTS_LOG.md](RESULTS_LOG.md); curated clips in `../../videos/n
 - **Stylized looks need the full sampler:** anime without the speed LoRA (20 steps, cfg 5, ~$0.23 per clip) is genuinely cel-shaded.
 - **Qwen two-image edit:** refer to inputs as "Picture 1/2" in the prompt; with "image 1/2" it duplicated one person.
 - Setup: ~80 GB of weights in 336 s; the first job after a model switch spends extra time loading.
+
+## Session 2 findings (7 December 2026, RTX PRO 6000, $2.69/h, $2.83 total)
+
+Curated clips in `../../videos/neural-video-studio/highlights/2026-12-07/index.html`.
+
+- **First complete shot-list routine:** `shots/golden-hour-v1.json` (5 shots, 28 s) went from previs to an assembled neural cut in one batch (6 chunks, about 13 min of GPU). Identity stayed consistent across all shots, and the auto-chained extend chunk joined cleanly.
+- **SCAIL-2 takes its framing from the reference images, not the driving video.** A medium driving shot with full-body references came out full body, both with 4 views and with the front view only. Waist-up cropped references gave a proper medium shot with a large face. Rule: reference framing must match the shot's framing (compiler to crop references for medium shots).
+- **CMU mocap vs Mixamo (jumping jacks, same identity and seed):** comparable render quality, with more natural arm shapes and transitions. The real gain is variety (107 clips), not quality.
+- **Multiview SCAIL chunks cost about 80 s** at 480p (estimate was 160 s); 720p took 409 s.
+- **A white blob appears on frame 0** in multiview runs, probably leaking from the close-up reference view. Trim the first frame or fix the close-up image.
+- **Plain backdrops hide camera moves:** orbits were invisible on the gray backdrop. Use a textured set (the VACE two-pass or a studio reference plate) when the camera moves.
+- **Weight download took 30 min** this time (US-MO-2) against 6 min in session 1. Budget for it, or pick a data center that downloaded fast before.
