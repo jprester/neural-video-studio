@@ -108,6 +108,47 @@
       }
     },
     {
+      "label": "s2-m7-salsa-medium-blonde-frontonly-s1",
+      "workflow": "workflows/scail2-animate.api.json",
+      "upload": {
+        "1.inputs.file": "../../../videos/neural-video-studio/motion-library/passes/passes-cmu60_01-salsa-medium-2026-12-06T20-46-02-551Z-cd5be7f3/scail/driving.mp4",
+        "3.inputs.file": "../../../videos/neural-video-studio/motion-library/passes/passes-cmu60_01-salsa-medium-2026-12-06T20-46-02-551Z-cd5be7f3/scail/driving_mask_e2e.mp4",
+        "5.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_front.png"
+      },
+      "set": {
+        "23.inputs.noise_seed": 1,
+        "11.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, dances salsa with loose hips and expressive arms, waist-up shot at eye level, plain light gray studio backdrop, soft even lighting. Detailed natural face, realistic skin and fabric, sharp focus, steady camera."
+      }
+    },
+    {
+      "label": "s2-m8-salsa-medium-blonde-mv-medrefs-s1",
+      "workflow": "workflows/scail2-animate-multiview.api.json",
+      "upload": {
+        "1.inputs.file": "../../../videos/neural-video-studio/motion-library/passes/passes-cmu60_01-salsa-medium-2026-12-06T20-46-02-551Z-cd5be7f3/scail/driving.mp4",
+        "3.inputs.file": "../../../videos/neural-video-studio/motion-library/passes/passes-cmu60_01-salsa-medium-2026-12-06T20-46-02-551Z-cd5be7f3/scail/driving_mask_e2e.mp4",
+        "5.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_front_medium.png",
+        "40.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_side_medium.png",
+        "41.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_back_medium.png",
+        "42.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_closeup.png"
+      },
+      "set": {
+        "23.inputs.noise_seed": 1,
+        "11.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, dances salsa with loose hips and expressive arms, waist-up shot at eye level, plain light gray studio backdrop, soft even lighting. Detailed natural face, realistic skin and fabric, sharp focus, steady camera."
+      }
+    },
+    {
+      "label": "s2-m6-salsa-medium-vace14b-s1",
+      "workflow": "workflows/vace-depth.api.json",
+      "upload": {
+        "1.inputs.file": "../../../videos/neural-video-studio/motion-library/passes/passes-cmu60_01-salsa-medium-2026-12-06T20-46-02-551Z-cd5be7f3/depth/depth.mp4",
+        "3.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_front.png"
+      },
+      "set": {
+        "12.inputs.seed": 1,
+        "8.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, dances salsa with loose hips and expressive arms in a bright dance studio with a light wooden floor, pale walls and a row of tall windows, warm afternoon light. Waist-up shot at eye level, natural face, photorealistic."
+      }
+    },
+    {
       "label": "s2-m5-salsa-medium-blonde-mv-720p-s1",
       "workflow": "workflows/scail2-animate-multiview.api.json",
       "upload": {
@@ -124,18 +165,7 @@
         "20.inputs.width": 1280,
         "20.inputs.height": 704
       }
-    },
-    {
-      "label": "s2-m6-salsa-medium-vace14b-s1",
-      "workflow": "workflows/vace-depth.api.json",
-      "upload": {
-        "1.inputs.file": "../../../videos/neural-video-studio/motion-library/passes/passes-cmu60_01-salsa-medium-2026-12-06T20-46-02-551Z-cd5be7f3/depth/depth.mp4",
-        "3.inputs.image": "../../../videos/neural-video-studio/benchmark-v1/staging/blonde_front.png"
-      },
-      "set": {
-        "12.inputs.seed": 1,
-        "8.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers, dances salsa with loose hips and expressive arms in a bright dance studio with a light wooden floor, pale walls and a row of tall windows, warm afternoon light. Waist-up shot at eye level, natural face, photorealistic."
-      }
     }
-  ]
+  ],
+  "note": "m7/m8 added during the session: with 4 full-body references the medium shot came out full body; m7 tests front-only, m8 waist-up cropped references."
 }

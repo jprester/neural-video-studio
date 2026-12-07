@@ -107,3 +107,15 @@ Full table in [RESULTS_LOG.md](RESULTS_LOG.md); curated clips in `../../videos/n
 - **Stylized looks need the full sampler:** anime without the speed LoRA (20 steps, cfg 5, ~$0.23 per clip) is genuinely cel-shaded.
 - **Qwen two-image edit:** refer to inputs as "Picture 1/2" in the prompt; with "image 1/2" it duplicated one person.
 - Setup: ~80 GB of weights in 336 s; the first job after a model switch spends extra time loading.
+
+## Session 2 findings (7 December 2026, RTX PRO 6000, $2.69/h, $2.83 total)
+
+Curated clips in `../../videos/neural-video-studio/highlights/2026-12-07/index.html`.
+
+- **First complete shot-list routine:** `shots/golden-hour-v1.json` (5 shots, 28 s) went from previs to an assembled neural cut in one batch (6 chunks, about 13 min of GPU). Identity stayed consistent across all shots, and the auto-chained extend chunk joined cleanly.
+- **SCAIL-2 takes its framing from the reference images, not the driving video.** A medium driving shot with full-body references came out full body, both with 4 views and with the front view only. Waist-up cropped references gave a proper medium shot with a large face. Rule: reference framing must match the shot's framing (compiler to crop references for medium shots).
+- **CMU mocap vs Mixamo (jumping jacks, same identity and seed):** comparable render quality, with more natural arm shapes and transitions. The real gain is variety (107 clips), not quality.
+- **Multiview SCAIL chunks cost about 80 s** at 480p (estimate was 160 s); 720p took 409 s.
+- **A white blob appears on frame 0** in multiview runs, probably leaking from the close-up reference view. Trim the first frame or fix the close-up image.
+- **Plain backdrops hide camera moves:** orbits were invisible on the gray backdrop. Use a textured set (the VACE two-pass or a studio reference plate) when the camera moves.
+- **Weight download took 30 min** this time (US-MO-2) against 6 min in session 1. Budget for it, or pick a data center that downloaded fast before.
