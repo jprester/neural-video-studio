@@ -57,6 +57,13 @@ export function renderFrames(shot: Shot, fps: number) {
   const need = cutFrames(shot, fps);
   return CHUNK_FRAMES + CHUNK_STEP * Math.max(0, Math.ceil((need - CHUNK_FRAMES) / CHUNK_STEP));
 }
+/** Leading rendered frames the edit skips. SCAIL-2 can show a fading
+ * reference-image artefact (a white blob) for ~5 frames at the start of a
+ * render (session 2), so skip up to 6 when the render has spare frames. */
+export const MAX_LEAD_FRAMES = 6;
+export function leadFrames(shot: Shot, fps: number) {
+  return Math.min(MAX_LEAD_FRAMES, renderFrames(shot, fps) - cutFrames(shot, fps));
+}
 /** Chunk windows into the rendered frames. */
 export function chunks(shot: Shot, fps: number) {
   const count = (renderFrames(shot, fps) - CHUNK_FRAMES) / CHUNK_STEP + 1;
@@ -109,7 +116,7 @@ export function shotAt(p: Production, frame: number) {
   const entries = timeline(p);
   const entry =
     entries.find((e) => frame < e.startFrame + e.frames) ?? entries[entries.length - 1]!;
-  return { ...entry, index: entries.indexOf(entry), local: Math.min(frame - entry.startFrame, entry.frames - 1) };
+  return { ...entry, index: entries.indexOf(entry), local: leadFrames(entry.shot, p.fps) + Math.min(frame - entry.startFrame, entry.frames - 1) };
 }
 
 export function promptFor(p: Production, shot: Shot) {

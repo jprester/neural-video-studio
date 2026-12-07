@@ -47,6 +47,7 @@ The prompt is `description, action, framing phrase, scene` plus a fixed quality 
 - **Chunks:** a shot renders 81 + 76k frames, the smallest number that covers its duration. It is cut into 81-frame chunks that overlap by 5 frames.
 - **Previs:** `previs.mp4` is every shot trimmed to its duration and joined, with no GPU involved.
 - **Session plan:** `session.json` gives each shot's first chunk SCAIL-2 animate and each later chunk SCAIL-2 extend, which uploads the previous chunk's output. A 4-view reference switches to the multiview workflows. `comfy:batch` resolves the chaining at run time.
+- **Lead frames:** SCAIL-2 can show a fading white blob for about 5 frames at the start of a render (a leak from the reference images). The edit skips up to 6 leading frames when the render has spare ones, and the previs and app skip the same frames, so they stay aligned. A 4.5 s shot at 16 fps (72 of 81 frames) gets the full 6; a 5 s shot (80 of 81) only 1, so prefer shots of 4.6 s or less, or longer than 5.1 s.
 - **Assembly:** joins each shot's chunks, dropping the 5 repeated frames, trims to the cut and concatenates the shots. It also stacks the previs above the result for comparison.
 
 Everything goes to `../../videos/neural-video-studio/productions/<name>/`.

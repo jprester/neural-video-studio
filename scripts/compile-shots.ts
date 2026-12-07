@@ -20,6 +20,7 @@ import {
   promptFor,
   shotExportArgs,
   validateProduction,
+  leadFrames,
   FRAMED_VIEWS,
   MEDIUM_CROP,
   type Production,
@@ -90,14 +91,14 @@ for (const shot of production.shots) {
   shots.push({ id: shot.id, key, passes, chunks: shotChunks });
 }
 
-// Previs: every shot's RGB render trimmed to its cut length, back to back.
+// Previs: every shot's RGB render trimmed to its cut (after the lead frames), back to back.
 const previs = path.join(out, "previs.mp4");
 ffmpeg([
   "-y",
   ...shots.flatMap((s) => ["-i", path.join(s.passes, "rgb", "rgb.mp4")]),
   "-filter_complex",
   production.shots
-    .map((shot, i) => `[${i}]trim=end_frame=${cutFrames(shot, production.fps)},setpts=PTS-STARTPTS[v${i}]`)
+    .map((shot, i) => `[${i}]trim=start_frame=${leadFrames(shot, production.fps)}:end_frame=${leadFrames(shot, production.fps) + cutFrames(shot, production.fps)},setpts=PTS-STARTPTS[v${i}]`)
     .join(";") +
     `;${production.shots.map((_, i) => `[v${i}]`).join("")}concat=n=${shots.length}:v=1:a=0`,
   "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", previs,

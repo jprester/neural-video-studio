@@ -1,0 +1,68 @@
+{
+  "fps": 16,
+  "width": 832,
+  "height": 480,
+  "character": "models/mixamo/jeniffer.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "Golden Hour Aerobics \u00b7 routine v2 (generated choreography)",
+  "shots": [
+    {
+      "id": "s01-step-touch",
+      "motion": "animations/generated/kling-step-touch-1.bvh",
+      "start": 0.3,
+      "duration": 4.5,
+      "action": "does an energetic side-tap step, sweeping both arms up overhead"
+    },
+    {
+      "id": "s02-knee-lifts",
+      "motion": "animations/generated/kling-knee-lifts-1.bvh",
+      "start": 0.3,
+      "duration": 4.5,
+      "action": "does high knee lifts, touching the opposite elbow to each knee"
+    },
+    {
+      "id": "s03-knee-lifts-medium",
+      "motion": "animations/generated/kling-knee-lifts-1.bvh",
+      "start": 0.3,
+      "duration": 4.5,
+      "framing": "medium",
+      "inPlace": true,
+      "seed": 2,
+      "action": "does high knee lifts with punchy elbow touches, smiling at the camera"
+    },
+    {
+      "id": "s04-side-lunges",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.3,
+      "duration": 4.5,
+      "action": "does deep side lunges, pressing both arms straight overhead"
+    },
+    {
+      "id": "s05-hamstring-curls",
+      "motion": "animations/generated/kling-hamstring-curls-1.bvh",
+      "start": 0.3,
+      "duration": 4.5,
+      "action": "steps wide side to side, curling her heel back and pulling her arms down"
+    },
+    {
+      "id": "s06-lunges-medium",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.3,
+      "duration": 4.5,
+      "framing": "medium",
+      "inPlace": true,
+      "seed": 3,
+      "action": "lunges side to side with arms pressing overhead, full of energy"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
   promptFor,
   renderFrames,
   shotAt,
+  leadFrames,
   shotExportArgs,
   shotRenderOptions,
   totalCutFrames,
@@ -34,12 +35,18 @@ test("shots render in Wan chunks of 81 + 76k frames that cover the cut", () => {
   assert.equal(renderFrames({ ...base.shots[0]!, duration: 15 }, 16), 81 + 76 * 3);
 });
 
-test("edit timeline maps global frames to shot-local frames", () => {
+test("the edit skips up to 6 lead frames when the render has spare ones", () => {
+  assert.equal(leadFrames(base.shots[0]!, 16), 1); // 81 rendered, 80 cut
+  assert.equal(leadFrames(base.shots[1]!, 16), 6); // 157 rendered, 128 cut
+  assert.equal(leadFrames({ ...base.shots[0]!, duration: 81 / 16 }, 16), 0);
+});
+
+test("edit timeline maps global frames to shot-local render frames", () => {
   assert.equal(totalCutFrames(base), 208);
-  assert.deepEqual([shotAt(base, 0).shot.id, shotAt(base, 0).local], ["a", 0]);
-  assert.deepEqual([shotAt(base, 79).shot.id, shotAt(base, 79).local], ["a", 79]);
-  assert.deepEqual([shotAt(base, 80).shot.id, shotAt(base, 80).local], ["b", 0]);
-  assert.deepEqual([shotAt(base, 999).shot.id, shotAt(base, 999).local], ["b", 127]);
+  assert.deepEqual([shotAt(base, 0).shot.id, shotAt(base, 0).local], ["a", 1]);
+  assert.deepEqual([shotAt(base, 79).shot.id, shotAt(base, 79).local], ["a", 80]);
+  assert.deepEqual([shotAt(base, 80).shot.id, shotAt(base, 80).local], ["b", 6]);
+  assert.deepEqual([shotAt(base, 999).shot.id, shotAt(base, 999).local], ["b", 133]);
 });
 
 test("previs render options and export flags describe the same shot", () => {

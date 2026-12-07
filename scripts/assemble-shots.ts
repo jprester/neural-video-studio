@@ -1,6 +1,6 @@
 // Assemble a production after its GPU session: join each shot's chunks (later
 // chunks drop their first 5 frames, which repeat the previous chunk), trim to
-// the shot's cut length and concatenate the shots. Also writes a comparison
+// the shot's cut length (after the lead frames that can carry a reference artefact) and concatenate the shots. Also writes a comparison
 // with the previs stacked above the neural render.
 //
 // yarn shots:assemble shots/golden-hour-v1.json
@@ -10,6 +10,7 @@ import {
   CHUNK_OVERLAP,
   chunks,
   cutFrames,
+  leadFrames,
   validateProduction,
   type Production,
 } from "../src/timeline/shotList";
@@ -32,7 +33,8 @@ for (const [s, shot] of production.shots.entries()) {
   for (const chunk of chunks(shot, production.fps)) {
     const video = await latestOutput(runs, `${name}-${shot.id}-c${chunk.index + 1}`, "26");
     inputs.push("-i", video);
-    const skip = chunk.index === 0 ? 0 : CHUNK_OVERLAP;
+    // The first chunk skips the lead frames (reference artefact, see leadFrames).
+    const skip = chunk.index === 0 ? leadFrames(shot, production.fps) : CHUNK_OVERLAP;
     filters.push(`[${n}:v]trim=start_frame=${skip},setpts=PTS-STARTPTS,fps=${production.fps},scale=${production.width}:${production.height}[c${n}]`);
     parts.push(`[c${n}]`);
     n++;
