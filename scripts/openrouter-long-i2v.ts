@@ -4,7 +4,7 @@
 // resubmitted (rerun to collect it).
 //
 //   node --import tsx scripts/openrouter-long-i2v.ts PLAN.wan.json LABEL --seconds 15 --max-usd 1 \
-//     [--model x-ai/grok-imagine-video-1.5-lite] [--resolution 720p] [--env-file .env]
+//     [--model x-ai/grok-imagine-video-1.5-lite] [--resolution 720p] [--seed N] [--env-file .env]
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -23,6 +23,7 @@ if (!key) throw new Error("OPENROUTER_API_KEY required");
 const model = flag("--model") ?? "x-ai/grok-imagine-video-1.5-lite";
 const seconds = Number(flag("--seconds") ?? 15);
 const resolution = flag("--resolution") ?? "720p";
+const seed = flag("--seed") === undefined ? undefined : Number(flag("--seed"));
 const maxUsd = Number(flag("--max-usd"));
 if (!(maxUsd > 0)) throw new Error("--max-usd required");
 const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
@@ -58,6 +59,7 @@ if (!ledger[label]) {
     method: "POST", headers,
     body: JSON.stringify({
       model, prompt, duration: seconds, resolution, aspect_ratio: "16:9", generate_audio: false,
+      ...(seed === undefined ? {} : { seed }),
       frame_images: [{ type: "image_url", image_url: { url: image }, frame_type: "first_frame" }],
     }),
   });
