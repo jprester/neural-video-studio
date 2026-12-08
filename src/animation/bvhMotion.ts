@@ -87,6 +87,43 @@ export interface BvhOptions {
   inPlace?: boolean;
   /** Playback rate: output time t samples the clip at start + t * speed. */
   speed?: number;
+  /** Temporal smoothing window in output seconds (0 = off). Joint positions
+   * are averaged over the window, which hides extraction jitter that shows in
+   * close-ups. */
+  smooth?: number;
+  /** Floor moves: keep the lowest body point (knee, hand, back) on the floor
+   * in every frame, not only over the whole window. Extraction lets the body
+   * bob, so kneeling and lying performers hovered between contacts. */
+  plant?: boolean;
+  /** Scale each joint's motion about its mean position over the window
+   * (1 = as extracted). Small extracted moves, like a bridge's hip lift,
+   * read as barely moving after neural rendering. */
+  amplitude?: number;
+}
+
+/** Relaxed finger curl (radians) per knuckle; extracted motion has no hands,
+ * and straight rest-pose fingers read as a stiff paddle. */
+const CURL = [0.2, 0.3, 0.2];
+const THUMB_CURL = [0.05, 0.1, 0.1];
+
+/** For every finger bone, the local axis that curls it toward the palm. Rigs
+ * rest in a T-pose with palms down, so the palm faces world -y at rest. */
+function fingerCurls(group: THREE.Object3D) {
+  const curls: Array<{ bone: THREE.Bone; rotation: THREE.Quaternion }> = [];
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    const m = o instanceof THREE.Bone && /Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/.exec(o.name);
+    if (!m) return;
+    const child = o.children.find((c) => c instanceof THREE.Bone);
+    if (!child) return;
+    const dir = world(child).sub(world(o)).normalize();
+    const axis = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, -1, 0));
+    if (axis.lengthSq() < 1e-6) return;
+    axis.normalize().applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert());
+    const angle = (m[1] === "Thumb" ? THUMB_CURL : CURL)[Number(m[2]) - 1]!;
+    curls.push({ bone: o, rotation: new THREE.Quaternion().setFromAxisAngle(axis, angle) });
+  });
+  return curls;
 }
 
 export function bvhMotion(
@@ -96,7 +133,9 @@ export function bvhMotion(
 ) {
   const start = options.start ?? 0,
     window = options.window ?? 10,
-    speed = options.speed ?? 1;
+    speed = options.speed ?? 1,
+    smooth = options.smooth ?? 0,
+    amplitude = options.amplitude ?? 1;
   const root = new THREE.Group();
   root.add(bvh.skeleton.bones[0]!);
   const byName = new Map(bvh.skeleton.bones.map((b) => [b.name, b]));
@@ -130,6 +169,7 @@ export function bvhMotion(
     root.updateMatrixWorld(true);
   }
   const p = (j: SourceJoint) => world(source[j]);
+  const joints = Object.keys(cmuJoints) as SourceJoint[];
 
   // Fixed source→character transform for the whole shot: uniform scale from
   // leg length, a yaw that turns the performer toward +z (the camera), and an
@@ -172,14 +212,27 @@ export function bvhMotion(
   };
   const feet = ["leftAnkle", "rightAnkle", "leftToe", "rightToe"] as const;
   const samples: THREE.Vector3[] = [];
+  const mean = Object.fromEntries(
+    (Object.keys(cmuJoints) as SourceJoint[]).map((j) => [j, new THREE.Vector3()]),
+  ) as Record<SourceJoint, THREE.Vector3>;
   let floor = Infinity; // in scaled source units: y * scale - clearance
   for (let s = 0; s <= window; s += 1 / 30) {
     pose(s);
     samples.push(p("hips"));
+    for (const j of joints) mean[j].add(p(j));
     for (const j of feet) floor = Math.min(floor, p(j).y * scale - charLowest);
     for (const [j, r] of Object.entries(radius) as Array<[SourceJoint, number]>)
       floor = Math.min(floor, p(j).y * scale - r);
   }
+  for (const j of joints) mean[j].divideScalar(samples.length);
+  // Per-frame contact height (scaled source units), as in the window pass.
+  const contact = () => {
+    let f = Infinity;
+    for (const j of feet) f = Math.min(f, current[j].y * scale - charLowest);
+    for (const [j, r] of Object.entries(radius) as Array<[SourceJoint, number]>)
+      f = Math.min(f, current[j].y * scale - r);
+    return f;
+  };
   const lowest = floor / scale;
   const centre = samples
     .reduce((a, v) => a.add(v), new THREE.Vector3())
@@ -193,13 +246,33 @@ export function bvhMotion(
       .applyQuaternion(turn)
       .multiplyScalar(scale)
       .add(new THREE.Vector3(0, 0, pelvisZ));
+  // Per-frame joint positions, averaged over the smoothing window.
+  const current = Object.fromEntries(joints.map((j) => [j, new THREE.Vector3()])) as Record<
+    SourceJoint,
+    THREE.Vector3
+  >;
+  const q = (j: SourceJoint) => current[j].clone();
   const dir = (from: SourceJoint, to: SourceJoint) =>
-    p(to).sub(p(from)).applyQuaternion(turn);
+    q(to).sub(q(from)).applyQuaternion(turn);
+  character.reset();
+  const curls = fingerCurls(character.group);
 
   return (time: number) => {
     character.reset();
-    pose(time);
-    const hips = p("hips");
+    const n = smooth > 0 ? 7 : 1;
+    for (const j of joints) current[j].set(0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      pose(n === 1 ? time : time + smooth * (i / (n - 1) - 0.5));
+      for (const j of joints) current[j].add(p(j));
+    }
+    for (const j of joints) current[j].divideScalar(n);
+    if (amplitude !== 1)
+      for (const j of joints) current[j].sub(mean[j]).multiplyScalar(amplitude).add(mean[j]);
+    if (options.plant) {
+      const dy = (contact() - floor) / scale;
+      for (const j of joints) current[j].y -= dy;
+    }
+    const hips = q("hips");
     if (options.inPlace) {
       hips.x = centre.x;
       hips.z = centre.z;
@@ -242,6 +315,7 @@ export function bvhMotion(
       );
     for (const [bone, end, from, to] of chain)
       if (b[bone] && b[end]) aim(b[bone]!, b[end]!, dir(from, to));
+    for (const { bone, rotation } of curls) bone.quaternion.multiply(rotation);
     character.group.updateMatrixWorld(true);
   };
 }

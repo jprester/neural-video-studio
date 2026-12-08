@@ -1,0 +1,48 @@
+{
+  "fps": 16,
+  "width": 1280,
+  "height": 704,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "A/B: floor shots with jeniffer at 20° elevation (v5 s11/s12)",
+  "shots": [
+    {
+      "id": "s11-glute-bridges",
+      "motion": "animations/generated/kling-glute-bridges-1.bvh",
+      "start": 0.1,
+      "speed": 1.5,
+      "bars": 1,
+      "duration": 0,
+      "action": "lies on her back on a blue exercise mat doing glute bridges, lifting her hips high",
+      "elevation": 20,
+      "character": "models/mixamo/jeniffer.fbx"
+    },
+    {
+      "id": "s12-side-leg-lifts",
+      "motion": "animations/generated/kling-side-leg-lifts-1.bvh",
+      "start": 0.1,
+      "speed": 1.5,
+      "bars": 1,
+      "duration": 0,
+      "action": "lies on her side on a blue exercise mat, propped on her elbow, lifting her top leg high",
+      "elevation": 20,
+      "character": "models/mixamo/jeniffer.fbx"
+    }
+  ],
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 23.829,
+    "beatsPerBar": 4
+  }
+}

@@ -20,6 +20,10 @@ const defaults: Record<string, string> = {
   "--animation-start": "0",
   "--animation-speed": "1",
   "--elevation": "0",
+  "--azimuth": "0",
+  "--plant": "false",
+  "--amplitude": "1",
+  "--animation-smooth": "0",
   "--in-place": "false",
   "--width": "832",
   "--height": "480",
@@ -115,6 +119,10 @@ try {
     animationStart: num("--animation-start"),
     animationSpeed: num("--animation-speed"),
     elevation: num("--elevation"),
+    azimuth: num("--azimuth"),
+    plant: get("--plant") === "true",
+    amplitude: num("--amplitude"),
+    animationSmooth: num("--animation-smooth"),
     inPlace: get("--in-place") === "true",
   };
   const info = await page.evaluate((o) => window.reference!.init(o), options);

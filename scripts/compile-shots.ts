@@ -13,6 +13,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { addSoundtrack } from "./lib/music";
+import { latestOutput } from "./comfy-batch";
 import {
   CHUNK_FRAMES,
   chunks,
@@ -23,6 +24,9 @@ import {
   shotExportArgs,
   validateProduction,
   leadFrames,
+  chunkLabel,
+  i2vFrames,
+  outputNode,
   totalCutFrames,
   FRAMED_VIEWS,
   FRAMING_CROP,
@@ -45,6 +49,7 @@ await mkdir(path.join(out, "chunks"), { recursive: true });
 for (const view of [
   ...Object.values(production.performer.reference),
   ...Object.values(production.performer.referenceMedium ?? {}),
+  ...production.shots.flatMap((s) => Object.values(s.reference ?? {})),
 ])
   if (!existsSync(path.join(mediaRoot, view))) throw new Error(`Missing reference ${view}`);
 
@@ -138,7 +143,9 @@ for (const framing of ["medium", "closeup"] as const) {
 }
 function referencesFor(shot: Shot) {
   const view = (v: ViewName) =>
-    (shot.framing && framedRefs[shot.framing]?.[v]) || path.join(mediaRoot, ref[v]!);
+    (shot.reference?.[v] && path.join(mediaRoot, shot.reference[v]!)) ||
+    (shot.framing && framedRefs[shot.framing]?.[v]) ||
+    path.join(mediaRoot, ref[v]!);
   const r: Record<string, string> = { "5.inputs.image": view("front") };
   if (mv) {
     r["40.inputs.image"] = view("side");
@@ -147,9 +154,36 @@ function referencesFor(shot: Shot) {
   }
   return r;
 }
-const jobs = production.shots.flatMap((shot, i) =>
+// Reused shots must already have a render; i2v shots need their start frame.
+for (const shot of production.shots) {
+  if (shot.reuse)
+    for (const chunk of chunks(shot, production.fps))
+      await latestOutput(path.join(mediaRoot, "runs"), chunkLabel(name, shot, chunk.index), outputNode(shot));
+  if (shot.renderer === "i2v" && !(shot.startImage && existsSync(path.join(mediaRoot, shot.startImage))))
+    throw new Error(`${shot.id}: i2v needs an existing startImage`);
+}
+interface SessionJob {
+  label: string;
+  workflow: string;
+  upload: Record<string, string>;
+  set: Record<string, string | number>;
+  previous?: { binding: string; job: string; node: string };
+}
+const jobs = production.shots.flatMap((shot, i): SessionJob[] =>
+  shot.reuse ? [] : shot.renderer === "i2v" ? [{
+    label: chunkLabel(name, shot, 0),
+    workflow: "workflows/wan21-i2v.api.json",
+    upload: { "1.inputs.image": path.join(mediaRoot, shot.startImage!) },
+    set: {
+      "6.inputs.text": promptFor(production, shot),
+      "12.inputs.seed": shot.seed ?? production.seed ?? 1,
+      "11.inputs.width": production.width,
+      "11.inputs.height": production.height,
+      "11.inputs.length": i2vFrames(shot, production.fps),
+    },
+  }] :
   shots[i]!.chunks.map((chunk) => {
-    const label = `${name}-${shot.id}-c${chunk.index + 1}`;
+    const label = chunkLabel(name, shot, chunk.index);
     const first = chunk.index === 0;
     return {
       label,
@@ -169,7 +203,7 @@ const jobs = production.shots.flatMap((shot, i) =>
 );
 const estimate = estimateGpu(production, gpuPrice);
 await writeJson(path.join(out, "session.json"), {
-  session: `${production.title}: ${jobs.length} SCAIL-2 chunks`,
+  session: `${production.title}: ${jobs.length} jobs`,
   estimate,
   gpuPrice,
   timeoutMin: 20,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Download open video-model weights into a ComfyUI install on a rented pod.
-# Run INSIDE the pod:  bash setup-models.sh [scail|vace|all] [COMFY_DIR]
+# Run INSIDE the pod:  bash setup-models.sh [scail|scail+i2v|vace|all] [COMFY_DIR]
 # File list mirrors ComfyUI's official templates
 # (Comfy-Org/workflow_templates: video_wan21_scail2_character_replacement,
 #  video_wan_vace_14B_v2v). Weights are public; no tokens are needed.
@@ -25,6 +25,10 @@ scail=(
   "clip_vision $WAN/clip_vision/clip_vision_h.safetensors"
   "checkpoints $HF/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors"
 )
+# Image-to-video for close-ups: no skeleton, so faces and hands move freely.
+i2v=(
+  "diffusion_models $WAN/diffusion_models/wan2.1_i2v_720p_14B_fp16.safetensors"
+)
 vace=(
   "diffusion_models $WAN/diffusion_models/wan2.1_vace_14B_fp16.safetensors"
   "diffusion_models $WAN/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors"
@@ -34,9 +38,10 @@ vace=(
 )
 case "$profile" in
   scail) list=("${scail[@]}") ;;
+  scail+i2v) list=("${scail[@]}" "${i2v[@]}") ;;
   vace) list=("${vace[@]}") ;;
   all) list=("${scail[@]}" "${vace[@]}") ;;
-  *) echo "profile must be scail, vace or all"; exit 1 ;;
+  *) echo "profile must be scail, scail+i2v, vace or all"; exit 1 ;;
 esac
 
 start=$(date +%s)
