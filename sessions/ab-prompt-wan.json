@@ -1,0 +1,119 @@
+{
+ "session": "A/B: prompt-driven Wan 2.1 I2V vs SCAIL on 4 routine shots",
+ "gpuPrice": 2.69,
+ "timeoutMin": 20,
+ "jobs": [
+  {
+   "label": "ab-prompt-wan-jumping-jacks-s1",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s04-jumping-jacks.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers does fast, bouncy jumping jacks on the spot, arms sweeping fully overhead and back down to her sides, feet jumping wide and together on every beat, landing lightly on the balls of her feet, smiling and breathing hard, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-jumping-jacks-s2",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s04-jumping-jacks.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers does fast, bouncy jumping jacks on the spot, arms sweeping fully overhead and back down to her sides, feet jumping wide and together on every beat, landing lightly on the balls of her feet, smiling and breathing hard, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 2,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-cross-punches-medium-s1",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s05-cross-punches-medium.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers throws quick alternating cross punches toward the camera, rotating her torso and shoulders into each punch, fists returning to her chin, ponytail swinging, a confident playful smile, waist-up medium shot, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-cross-punches-medium-s2",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s05-cross-punches-medium.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers throws quick alternating cross punches toward the camera, rotating her torso and shoulders into each punch, fists returning to her chin, ponytail swinging, a confident playful smile, waist-up medium shot, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 2,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-squat-press-s1",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s06-squat-press.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers does rhythmic squats with an overhead press: she sinks into a deep squat with hands at her shoulders, then drives up and presses both arms straight overhead, repeating on the beat, feet planted, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-squat-press-s2",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s06-squat-press.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers does rhythmic squats with an overhead press: she sinks into a deep squat with hands at her shoulders, then drives up and presses both arms straight overhead, repeating on the beat, feet planted, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 2,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-donkey-kicks-s1",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v7-s13-donkey-kicks.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers on hands and knees on a blue exercise mat, does donkey kicks: she kicks one bent leg up and back toward the ceiling and lowers the knee back to the mat, repeating on the beat, hands and the other knee firmly on the mat, side view, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  },
+  {
+   "label": "ab-prompt-wan-donkey-kicks-s2",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v7-s13-donkey-kicks.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers on hands and knees on a blue exercise mat, does donkey kicks: she kicks one bent leg up and back toward the ceiling and lowers the knee back to the mat, repeating on the beat, hands and the other knee firmly on the mat, side view, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 2,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65
+   }
+  }
+ ]
+}
