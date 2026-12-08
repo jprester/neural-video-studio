@@ -1,0 +1,79 @@
+{
+ "session": "Wan I2V slow-motion test: speed LoRA off / reduced",
+ "gpuPrice": 2.69,
+ "timeoutMin": 30,
+ "jobs": [
+  {
+   "label": "wan-speed-jumping-jacks-nolora-cfg5-20",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s04-jumping-jacks.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers does fast, bouncy jumping jacks on the spot, arms sweeping fully overhead and back down to her sides, feet jumping wide and together on every beat, landing lightly on the balls of her feet, smiling and breathing hard, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65,
+    "3.inputs.strength_model": 0,
+    "12.inputs.steps": 20,
+    "12.inputs.cfg": 5.0,
+    "7.inputs.text": "blurry, distorted face, deformed hands, extra fingers, extra limbs, flicker, watermark, text, low quality, static, frozen expression, slow motion"
+   }
+  },
+  {
+   "label": "wan-speed-jumping-jacks-lora06-cfg2-8",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s04-jumping-jacks.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers does fast, bouncy jumping jacks on the spot, arms sweeping fully overhead and back down to her sides, feet jumping wide and together on every beat, landing lightly on the balls of her feet, smiling and breathing hard, full body in frame, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65,
+    "3.inputs.strength_model": 0.6,
+    "12.inputs.steps": 8,
+    "12.inputs.cfg": 2.0,
+    "7.inputs.text": "blurry, distorted face, deformed hands, extra fingers, extra limbs, flicker, watermark, text, low quality, static, frozen expression, slow motion"
+   }
+  },
+  {
+   "label": "wan-speed-cross-punches-medium-nolora-cfg5-20",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s05-cross-punches-medium.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers throws quick alternating cross punches toward the camera, rotating her torso and shoulders into each punch, fists returning to her chin, ponytail swinging, a confident playful smile, waist-up medium shot, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65,
+    "3.inputs.strength_model": 0,
+    "12.inputs.steps": 20,
+    "12.inputs.cfg": 5.0,
+    "7.inputs.text": "blurry, distorted face, deformed hands, extra fingers, extra limbs, flicker, watermark, text, low quality, static, frozen expression, slow motion"
+   }
+  },
+  {
+   "label": "wan-speed-cross-punches-medium-lora06-cfg2-8",
+   "workflow": "workflows/wan21-i2v.api.json",
+   "upload": {
+    "1.inputs.image": "/Users/jankoprester/Projects/software_dev/my_projects/video-production-app/videos/neural-video-studio/refs/ab-prompt-start/v6-s05-cross-punches-medium.png"
+   },
+   "set": {
+    "6.inputs.text": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers throws quick alternating cross punches toward the camera, rotating her torso and shoulders into each punch, fists returning to her chin, ponytail swinging, a confident playful smile, waist-up medium shot, plain light gray studio backdrop, soft even lighting, steady locked-off camera. Natural proportions, realistic skin and fabric, sharp focus, energetic 1980s aerobics workout, crisp rhythmic movement at 126 beats per minute.",
+    "12.inputs.seed": 1,
+    "11.inputs.width": 1280,
+    "11.inputs.height": 704,
+    "11.inputs.length": 65,
+    "3.inputs.strength_model": 0.6,
+    "12.inputs.steps": 8,
+    "12.inputs.cfg": 2.0,
+    "7.inputs.text": "blurry, distorted face, deformed hands, extra fingers, extra limbs, flicker, watermark, text, low quality, static, frozen expression, slow motion"
+   }
+  }
+ ]
+}
