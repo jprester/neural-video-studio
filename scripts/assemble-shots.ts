@@ -5,7 +5,7 @@
 //
 // yarn shots:assemble shots/golden-hour-v1.json
 import path from "node:path";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import {
   CHUNK_OVERLAP,
   chunks,
@@ -56,6 +56,10 @@ const expected = production.shots.reduce((t, s) => t + cutFrames(s, production.f
 const got = probe(final).frames;
 if (got !== expected) throw new Error(`final.mp4 has ${got} frames, expected ${expected}`);
 await addSoundtrack(final, production, expected);
+// Frame indices where each new shot starts, for scripts/rife/interp.py --cuts.
+let at = 0;
+const cuts = production.shots.slice(0, -1).map((shot) => (at += cutFrames(shot, production.fps)));
+await writeFile(path.join(out, "cuts.txt"), cuts.join(",") + "\n");
 
 const compare = path.join(out, "final-vs-previs.mp4");
 ffmpeg([
