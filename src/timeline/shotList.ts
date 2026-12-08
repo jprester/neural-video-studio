@@ -40,6 +40,10 @@ export interface Shot {
   plant?: boolean;
   /** Scale extracted motion about its mean pose (1 = as extracted). */
   amplitude?: number;
+  /** Keep hands that touch the hips or thighs in the source on the rig's
+   * body: retargeting by direction loses contact on rigs with other
+   * proportions (hands on hips floated off, session 12). */
+  handContact?: boolean;
   /** Motion smoothing window in seconds (default: 0.15 for close-ups, where
    * extraction jitter shows, else 0). */
   smooth?: number;
@@ -250,6 +254,7 @@ export function shotRenderOptions(
     azimuth: shot.azimuth ?? 0,
     plant: shot.plant ?? false,
     amplitude: shot.amplitude ?? 1,
+    handContact: shot.handContact ?? false,
     animationSmooth: smoothFor(shot),
   };
 }
@@ -274,6 +279,7 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--azimuth", String(shot.azimuth ?? 0),
     "--plant", String(shot.plant ?? false),
     "--amplitude", String(shot.amplitude ?? 1),
+    ...(shot.handContact ? ["--hand-contact", "true"] : []),
     "--animation-smooth", String(smoothFor(shot)),
   ];
 }

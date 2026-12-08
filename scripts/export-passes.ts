@@ -23,6 +23,7 @@ const defaults: Record<string, string> = {
   "--azimuth": "0",
   "--plant": "false",
   "--amplitude": "1",
+  "--hand-contact": "false",
   "--animation-smooth": "0",
   "--in-place": "false",
   "--width": "832",
@@ -122,6 +123,7 @@ try {
     azimuth: num("--azimuth"),
     plant: get("--plant") === "true",
     amplitude: num("--amplitude"),
+    handContact: get("--hand-contact") === "true",
     animationSmooth: num("--animation-smooth"),
     inPlace: get("--in-place") === "true",
   };
