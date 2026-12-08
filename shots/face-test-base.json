@@ -1,0 +1,36 @@
+{
+  "fps": 16,
+  "width": 1280,
+  "height": 704,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "Face test: jumping jacks at 1280x704",
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 23.829,
+    "beatsPerBar": 4
+  },
+  "shots": [
+    {
+      "id": "t01-jumping-jacks",
+      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
+      "start": 0.1,
+      "speed": 1.125,
+      "bars": 2,
+      "duration": 0,
+      "camera": "static",
+      "action": "does jumping jacks with full overhead claps, laughing, out of breath"
+    }
+  ]
+}

@@ -41,6 +41,8 @@ export interface ReferenceOptions {
   plant?: boolean;
   /** BVH: scale motion about its mean pose (1 = as extracted). */
   amplitude?: number;
+  /** BVH: keep hands that touch the body (hips, thighs) on the rig's body. */
+  handContact?: boolean;
   /** Seconds into a .bvh source clip where the shot starts. */
   animationStart?: number;
   /** BVH playback rate (1 = as captured). */
@@ -84,6 +86,7 @@ export async function createRealisticRenderer(
       inPlace: options.inPlace ?? false,
       plant: options.plant ?? false,
       amplitude: options.amplitude ?? 1,
+      handContact: options.handContact ?? false,
     });
   } else {
     const source = await loadRig(options.animation);

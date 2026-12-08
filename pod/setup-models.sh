@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Download open video-model weights into a ComfyUI install on a rented pod.
-# Run INSIDE the pod:  bash setup-models.sh [scail|scail+i2v|vace|all] [COMFY_DIR]
+# Run INSIDE the pod:  bash setup-models.sh [scail|scail+i2v|i2v|vace|all] [COMFY_DIR]
 # File list mirrors ComfyUI's official templates
 # (Comfy-Org/workflow_templates: video_wan21_scail2_character_replacement,
 #  video_wan_vace_14B_v2v). Weights are public; no tokens are needed.
@@ -26,6 +26,8 @@ scail=(
   "checkpoints $HF/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors"
 )
 # Image-to-video for close-ups: no skeleton, so faces and hands move freely.
+# Shares the Lightx2v LoRA, VAE, text encoder and CLIP vision with SCAIL.
+i2v_shared=("${scail[2]}" "${scail[3]}" "${scail[4]}" "${scail[5]}")
 i2v=(
   "diffusion_models $WAN/diffusion_models/wan2.1_i2v_720p_14B_fp16.safetensors"
 )
@@ -39,9 +41,10 @@ vace=(
 case "$profile" in
   scail) list=("${scail[@]}") ;;
   scail+i2v) list=("${scail[@]}" "${i2v[@]}") ;;
+  i2v) list=("${i2v_shared[@]}" "${i2v[@]}") ;;
   vace) list=("${vace[@]}") ;;
   all) list=("${scail[@]}" "${vace[@]}") ;;
-  *) echo "profile must be scail, scail+i2v, vace or all"; exit 1 ;;
+  *) echo "profile must be scail, scail+i2v, i2v, vace or all"; exit 1 ;;
 esac
 
 start=$(date +%s)
@@ -52,8 +55,13 @@ for entry in "${list[@]}"; do
   dir="${entry%% *}"; url="${entry#* }"; name="$(basename "$url")"
   target="$comfy/models/$dir/$name"
   mkdir -p "$comfy/models/$dir"
-  if [[ -s "$target" ]]; then echo "have $dir/$name"; continue; fi
-  ( curl -sSfL --retry 3 -o "$target.part" "$url" && mv "$target.part" "$target" \
+  if [[ -e "$target" ]]; then echo "have $dir/$name"; continue; fi
+  # The template's /workspace volume has a 50 GB quota: SCAIL fits, a second
+  # 14B fp16 model does not. Put the I2V model on the container disk and link it.
+  store="$target"
+  [[ "$name" == *i2v* ]] && { mkdir -p /local; store="/local/$name"; }
+  ( curl -sSfL --retry 3 -o "$store.part" "$url" && mv "$store.part" "$store" \
+      && { [[ "$store" == "$target" ]] || ln -s "$store" "$target"; } \
       && echo "got  $dir/$name" ) &
   pids+=($!)
 done

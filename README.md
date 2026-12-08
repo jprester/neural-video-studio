@@ -8,6 +8,9 @@ Code-first filmmaking: deterministic 3D previsualization followed by optional ge
 yarn dev                              # shot-list previs player (shots/*.json), see docs/SHOT_LISTS.md
 yarn shots:compile shots/golden-hour-v1.json   # passes + chunks + previs.mp4 + GPU session plan
 yarn comfy:batch PATH/session.json --server URL  # run a whole session plan on a ComfyUI pod
+yarn session pack  # pod bundle (bootstrap, setup-models, post, xfer, RIFE) as one base64 string
+yarn session run shots/NAME.json --pod POD_ID  # wait for models, render, assemble, upscale (SeedVR2) + 32 fps (RIFE) on the pod, download
+node --import tsx scripts/fal-kling-i2v.ts PLAN.json OUT_DIR --seconds 4 --max-usd X --env-file .env  # same I2V plan on Kling 4 Flash via Fal (paid; each job submitted once)
 yarn shots:assemble shots/golden-hour-v1.json  # join chunks and shots into final.mp4
 yarn export:passes                    # rgb/mask/depth/SCAIL pose passes, 832x480, 16 fps, 81 frames
 yarn export:passes --camera orbit     # same, with a 30-degree eased orbit
@@ -17,6 +20,17 @@ yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --uploa
 ```
 
 The Kling/Fal experiment sections below are historical and remain reproducible.
+
+
+### Face pass (full-body shots)
+
+Full-body faces are ~35 px and smear on fast moves. Set `"facePass": true` on a full-body SCAIL shot: `shots:compile` adds a waist-up render of the same motion, and `shots:assemble` composites its face onto the full-body render (`scripts/facepass/composite.py`, aligned from the rig's ground truth, calibrated per render with the YuNet face detector). One-time setup:
+
+```
+python3 -m venv .venv-facepass && .venv-facepass/bin/pip install opencv-python-headless numpy
+```
+
+The detector model lives in `../../assets/models/yunet/` (see its README). Override the interpreter with `FACEPASS_PYTHON`.
 
 ## Setup and preview
 

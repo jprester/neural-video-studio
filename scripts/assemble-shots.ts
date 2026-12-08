@@ -5,12 +5,16 @@
 //
 // yarn shots:assemble shots/golden-hour-v1.json
 import path from "node:path";
-import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   CHUNK_OVERLAP,
   chunks,
   cutFrames,
   chunkLabel,
+  faceLabel,
   outputNode,
   skipFrames,
   validateProduction,
@@ -28,13 +32,39 @@ const mediaRoot = path.resolve(process.env.MEDIA_ROOT || "../../videos/neural-vi
 const out = path.join(mediaRoot, "productions", name);
 const runs = path.join(mediaRoot, "runs");
 
+// Face passes: composite each chunk's waist-up face onto the full-body render.
+const manifest = JSON.parse(await readFile(path.join(out, "compile.json"), "utf8")) as {
+  shots: Array<{ id: string; passes: string }>;
+  faceShots?: Record<string, { passes: string }>;
+};
+const python = process.env.FACEPASS_PYTHON || ".venv-facepass/bin/python";
+const yunet = path.resolve(process.env.ASSET_ROOT || "../../assets", "models/yunet/face_detection_yunet_2023mar.onnx");
+async function withFace(shot: (typeof production.shots)[number], chunk: { index: number; start: number }, video: string) {
+  if (!shot.facePass) return video;
+  const face = await latestOutput(runs, faceLabel(name, shot, chunk.index), "26");
+  const fullGt = path.join(manifest.shots.find((s) => s.id === shot.id)!.passes, "ground-truth.json");
+  const faceGt = path.join(manifest.faceShots![shot.id]!.passes, "ground-truth.json");
+  const tag = createHash("sha1").update(`${video}|${face}`).digest("hex").slice(0, 10);
+  const target = path.join(out, "facepass", `${faceLabel(name, shot, chunk.index)}-${tag}.mp4`);
+  if (!existsSync(target)) {
+    await mkdir(path.dirname(target), { recursive: true });
+    const r = spawnSync(python, [
+      "scripts/facepass/composite.py", video, fullGt, face, faceGt, target,
+      "--yunet", yunet, "--gt-offset", String(chunk.start),
+    ], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`${shot.id}: face composite failed\n${r.stderr}`);
+    console.log(`${shot.id} c${chunk.index + 1}: ${r.stdout.trim().split("\n").slice(0, 2).join("; ")}`);
+  }
+  return target;
+}
+
 const inputs: string[] = [];
 const filters: string[] = [];
 let n = 0;
 for (const [s, shot] of production.shots.entries()) {
   const parts: string[] = [];
   for (const chunk of chunks(shot, production.fps)) {
-    const video = await latestOutput(runs, chunkLabel(name, shot, chunk.index), outputNode(shot));
+    const video = await withFace(shot, chunk, await latestOutput(runs, chunkLabel(name, shot, chunk.index), outputNode(shot)));
     inputs.push("-i", video);
     // The first chunk skips the lead frames (reference artefact, see leadFrames).
     const skip = chunk.index === 0 ? skipFrames(shot, production.fps) : CHUNK_OVERLAP;

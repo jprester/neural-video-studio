@@ -99,6 +99,77 @@ export interface BvhOptions {
    * (1 = as extracted). Small extracted moves, like a bridge's hip lift,
    * read as barely moving after neural rendering. */
   amplitude?: number;
+  /** Hands near the body in the source (on the hips, on the thighs) are
+   * placed at the same spot relative to the rig's own pelvis and thighs, by
+   * two-bone IK on the arm. Direction retargeting keeps the source's arm
+   * angles, so on a rig with other proportions the hands float off. */
+  handContact?: boolean;
+}
+
+/** Hand-to-body distance, in hip widths, below which a hand is treated as
+ * touching the body (hands on hips or thighs measure ~1.8-2.3 in GVHMR
+ * output; free arm moves 3-6), and where the correction has faded out. */
+const CONTACT_NEAR = 2.5,
+  CONTACT_FAR = 3.2;
+
+/** Distance from p to the segment a-b. */
+function segmentDistance(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) {
+  const ab = b.clone().sub(a);
+  const t = THREE.MathUtils.clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1);
+  return a.clone().addScaledVector(ab, t).distanceTo(p);
+}
+
+/** Pelvis frame: origin between the hip joints, x along the hip axis, y up the
+ * torso, z forward. Returns the frame and the scales used to map points. */
+function pelvisFrame(
+  leftHip: THREE.Vector3,
+  rightHip: THREE.Vector3,
+  chest: THREE.Vector3,
+  knee: THREE.Vector3,
+) {
+  const origin = leftHip.clone().add(rightHip).multiplyScalar(0.5);
+  const x = rightHip.clone().sub(leftHip);
+  const width = x.length();
+  x.normalize();
+  const up = chest.clone().sub(origin);
+  const torso = up.length();
+  const y = up.addScaledVector(x, -up.dot(x)).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  const thigh = knee.distanceTo(leftHip);
+  return { origin, x, y, z, width, torso, thigh };
+}
+type Frame = ReturnType<typeof pelvisFrame>;
+/** Point in frame `from` -> the matching point in frame `to`. One scale for
+ * all axes: above the pelvis the torso ratio, below it the thigh ratio. Hip
+ * joint spacing is no guide to body width (X-Bot's hip joints sit much wider
+ * apart than SMPL's for a similar pelvis), so it is not used. */
+function mapPoint(p: THREE.Vector3, from: Frame, to: Frame) {
+  const d = p.clone().sub(from.origin);
+  const lx = d.dot(from.x), ly = d.dot(from.y), lz = d.dot(from.z);
+  const k = ly >= 0 ? to.torso / from.torso : to.thigh / from.thigh;
+  return to.origin
+    .clone()
+    .addScaledVector(to.x, lx * k)
+    .addScaledVector(to.y, ly * k)
+    .addScaledVector(to.z, lz * k);
+}
+
+/** Two-bone IK: bend shoulder->elbow->wrist so the wrist reaches `target`,
+ * keeping the elbow on the side it already points to. */
+function reach(shoulder: THREE.Bone, elbow: THREE.Bone, wrist: THREE.Bone, target: THREE.Vector3) {
+  const s = world(shoulder), e = world(elbow), w = world(wrist);
+  const a = s.distanceTo(e), b = e.distanceTo(w);
+  const toTarget = target.clone().sub(s);
+  const c = THREE.MathUtils.clamp(toTarget.length(), Math.abs(a - b) + 1e-4, a + b - 1e-4);
+  const axis = toTarget.normalize();
+  const pole = e.clone().sub(s);
+  pole.addScaledVector(axis, -pole.dot(axis));
+  if (pole.lengthSq() < 1e-10) return;
+  pole.normalize();
+  const along = (a * a - b * b + c * c) / (2 * c);
+  const elbowAt = s.clone().addScaledVector(axis, along).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
+  aim(shoulder, elbow, elbowAt.clone().sub(s));
+  aim(elbow, wrist, s.clone().addScaledVector(axis, c).sub(world(elbow)));
 }
 
 /** Relaxed finger curl (radians) per knuckle; extracted motion has no hands,
@@ -315,6 +386,28 @@ export function bvhMotion(
       );
     for (const [bone, end, from, to] of chain)
       if (b[bone] && b[end]) aim(b[bone]!, b[end]!, dir(from, to));
+    if (options.handContact) {
+      character.group.updateMatrixWorld(true);
+      const src = pelvisFrame(q("leftHip"), q("rightHip"), q("chest"), q("leftKnee"));
+      const dst = pelvisFrame(world(b.leftHip!), world(b.rightHip!), world(b.chest ?? b.spine!), world(b.leftKnee!));
+      for (const s of ["left", "right"] as const) {
+        const wristBone = b[`${s}Wrist`], elbowBone = b[`${s}Elbow`], shoulderBone = b[`${s}Shoulder`];
+        if (!wristBone || !elbowBone || !shoulderBone) continue;
+        const hand = q(`${s}Wrist`);
+        const distance =
+          Math.min(
+            segmentDistance(hand, q("hips"), q("chest")),
+            segmentDistance(hand, q("leftHip"), q("leftKnee")),
+            segmentDistance(hand, q("rightHip"), q("rightKnee")),
+          ) / src.width;
+        const weight = 1 - THREE.MathUtils.smoothstep(distance, CONTACT_NEAR, CONTACT_FAR);
+        if (weight <= 0) continue;
+        // Source positions are in source space; the frame mapping absorbs the
+        // turn and scale because both frames are built in their own spaces.
+        const target = world(wristBone).lerp(mapPoint(hand, src, dst), weight);
+        reach(shoulderBone, elbowBone, wristBone, target);
+      }
+    }
     for (const { bone, rotation } of curls) bone.quaternion.multiply(rotation);
     character.group.updateMatrixWorld(true);
   };

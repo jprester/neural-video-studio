@@ -24,6 +24,8 @@ import {
   shotExportArgs,
   validateProduction,
   leadFrames,
+  faceLabel,
+  faceShot,
   chunkLabel,
   i2vFrames,
   outputNode,
@@ -57,39 +59,44 @@ const manifestPath = path.join(out, "compile.json");
 const previous = existsSync(manifestPath)
   ? (JSON.parse(await readFile(manifestPath, "utf8")) as {
       shots: Array<{ id: string; key: string; passes: string }>;
+      faceShots?: Record<string, { id: string; key: string; passes: string }>;
     })
   : { shots: [] };
+const previousPasses = [...previous.shots, ...Object.values(previous.faceShots ?? {})];
 
 interface CompiledChunk { index: number; start: number; rgb: string; mask: string }
-const shots: Array<{ id: string; key: string; passes: string; chunks: CompiledChunk[] }> = [];
-for (const shot of production.shots) {
+interface CompiledShot { id: string; key: string; passes: string; chunks: CompiledChunk[] }
+const shots: CompiledShot[] = [];
+/** Face passes (waist-up renders of facePass shots), keyed by shot id. */
+const faceShots: Record<string, CompiledShot> = {};
+const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");
+async function compileShot(shot: Shot, id: string): Promise<CompiledShot> {
   const args = shotExportArgs(production, shot);
   // The key also hashes the motion file, so re-converted motion (same path,
   // new content) re-exports the shot instead of reusing stale passes.
-  const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");
   const motionHash = createHash("sha1").update(await readFile(path.join(assetRoot, shot.motion))).digest("hex");
   const key = JSON.stringify({ args, motionHash });
-  const cached = previous.shots.find((s) => s.id === shot.id && s.key === key);
+  const cached = previousPasses.find((s) => s.id === id && s.key === key);
   let passes: string;
   if (cached && existsSync(path.join(cached.passes, "scail", "driving.mp4"))) {
     passes = cached.passes;
-    console.log(`${shot.id}: unchanged, reusing passes`);
+    console.log(`${id}: unchanged, reusing passes`);
   } else {
-    console.log(`${shot.id}: exporting passes`);
+    console.log(`${id}: exporting passes`);
     const r = spawnSync(
       "yarn",
       ["-s", "tsx", "scripts/export-passes.ts", ...args, "--passes", "rgb,mask,depth",
-        "--label", `${name}-${shot.id}`, "--output", path.join(out, "passes")],
+        "--label", `${name}-${id}`, "--output", path.join(out, "passes")],
       { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
     );
-    if (r.status !== 0) throw new Error(`${shot.id}: export failed\n${r.stdout}`);
+    if (r.status !== 0) throw new Error(`${id}: export failed\n${r.stdout}`);
     passes = r.stdout.trim().split("\n").pop()!;
   }
   const shotChunks: CompiledChunk[] = [];
   for (const chunk of chunks(shot, production.fps)) {
     const files: Record<"rgb" | "mask", string> = { rgb: "", mask: "" };
     for (const [kind, source] of [["rgb", "driving.mp4"], ["mask", "driving_mask_e2e.mp4"]] as const) {
-      const target = path.join(out, "chunks", `${shot.id}-c${chunk.index + 1}-${kind}.mp4`);
+      const target = path.join(out, "chunks", `${id}-c${chunk.index + 1}-${kind}.mp4`);
       ffmpeg([
         "-y", "-i", path.join(passes, "scail", source),
         "-vf", `trim=start_frame=${chunk.start}:end_frame=${chunk.start + CHUNK_FRAMES},setpts=PTS-STARTPTS`,
@@ -100,7 +107,11 @@ for (const shot of production.shots) {
     }
     shotChunks.push({ ...chunk, ...files });
   }
-  shots.push({ id: shot.id, key, passes, chunks: shotChunks });
+  return { id, key, passes, chunks: shotChunks };
+}
+for (const shot of production.shots) {
+  shots.push(await compileShot(shot, shot.id));
+  if (shot.facePass) faceShots[shot.id] = await compileShot(faceShot(shot), `${shot.id}-face`);
 }
 
 // Previs: every shot's RGB render trimmed to its cut (after the lead frames), back to back.
@@ -125,7 +136,7 @@ const ref = production.performer.reference;
 // Close-ups get chest-up crops the same way.
 const framedRefs: Record<string, Partial<Record<ViewName, string>>> = {};
 for (const framing of ["medium", "closeup"] as const) {
-  if (!production.shots.some((s) => s.framing === framing)) continue;
+  if (!production.shots.some((s) => s.framing === framing || (framing === "medium" && s.facePass))) continue;
   await mkdir(path.join(out, "refs"), { recursive: true });
   const refs: Partial<Record<ViewName, string>> = (framedRefs[framing] = {});
   for (const view of FRAMED_VIEWS) {
@@ -201,6 +212,26 @@ const jobs = production.shots.flatMap((shot, i): SessionJob[] =>
     };
   }),
 );
+// Face passes: the same skeleton framed waist-up, with waist-up references.
+for (const shot of production.shots) {
+  if (!shot.facePass) continue;
+  const face = faceShot(shot);
+  for (const chunk of faceShots[shot.id]!.chunks) {
+    const first = chunk.index === 0;
+    jobs.push({
+      label: faceLabel(name, shot, chunk.index),
+      workflow: `workflows/scail2-${first ? "animate" : "extend"}${mv ? "-multiview" : ""}.api.json`,
+      upload: { "1.inputs.file": chunk.rgb, "3.inputs.file": chunk.mask, ...referencesFor(face) },
+      set: {
+        "11.inputs.text": promptFor(production, face),
+        "23.inputs.noise_seed": shot.seed ?? production.seed ?? 1,
+        "20.inputs.width": production.width,
+        "20.inputs.height": production.height,
+      },
+      ...(first ? {} : { previous: { binding: "30.inputs.file", job: faceLabel(name, shot, chunk.index - 1), node: "26" } }),
+    });
+  }
+}
 const estimate = estimateGpu(production, gpuPrice);
 await writeJson(path.join(out, "session.json"), {
   session: `${production.title}: ${jobs.length} jobs`,
@@ -213,6 +244,7 @@ await writeJson(manifestPath, {
   createdAt: new Date().toISOString(),
   production: path.resolve(file),
   shots,
+  faceShots,
   previs,
   estimate,
 });
