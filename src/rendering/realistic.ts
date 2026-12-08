@@ -51,6 +51,17 @@ export interface ReferenceOptions {
   animationSmooth?: number;
   /** Remove a .bvh clip's horizontal travel (dance in place). */
   inPlace?: boolean;
+  /** More performers (rgb passes only): the same rig, each with its own .bvh
+   * motion, placed at x/z metres from the main performer (+x = screen right,
+   * +z = toward the camera). The camera frames everyone. */
+  extras?: ExtraPerformer[];
+}
+export interface ExtraPerformer {
+  animation: string;
+  x: number;
+  z?: number;
+  animationStart?: number;
+  animationSpeed?: number;
 }
 export async function createRealisticRenderer(
   canvas: HTMLCanvasElement,
@@ -98,10 +109,37 @@ export async function createRealisticRenderer(
     native = nativeMotion(character, bound);
   }
   const procedural = proceduralMotion(character);
+  const extras: { group: THREE.Object3D; motion: (time: number) => void }[] = [];
+  for (const extra of options.extras ?? []) {
+    const performer = normalizedCharacter(await loadRig(options.character));
+    performer.group.position.set(extra.x, 0, extra.z ?? 0);
+    scene.add(performer.group);
+    extras.push({
+      group: performer.group,
+      motion: bvhMotion(performer, await new BVHLoader().loadAsync(extra.animation), {
+        start: extra.animationStart ?? 0,
+        speed: extra.animationSpeed ?? 1,
+        smooth: options.animationSmooth ?? 0,
+        window: options.frames / options.fps,
+        inPlace: options.inPlace ?? false,
+        plant: options.plant ?? false,
+        amplitude: options.amplitude ?? 1,
+        handContact: options.handContact ?? false,
+      }),
+    });
+  }
   const evaluate = (frame: number, mode: "native" | "procedural") => {
     const time = frameTime(frame, options.fps);
     if (mode === "native") native(time);
     else procedural(time, options.bpm);
+    for (const e of extras) e.motion(time);
+  };
+  // Everyone on stage: the main performer plus the extras.
+  const performers = [character.group, ...extras.map((e) => e.group)];
+  const castBox = () => {
+    const box = new THREE.Box3().makeEmpty();
+    for (const g of performers) box.union(new THREE.Box3().setFromObject(g, true));
+    return box;
   };
   const bounds = new THREE.Box3().makeEmpty();
   const sampleBoxes: THREE.Box3[] = [];
@@ -110,7 +148,7 @@ export async function createRealisticRenderer(
   for (const mode of options.fitModes || (["native", "procedural"] as const))
     for (let frame = 0; frame < options.frames; frame++) {
       evaluate(frame, mode);
-      const box = new THREE.Box3().setFromObject(character.group, true);
+      const box = castBox();
       sampleBoxes.push(box);
       bounds.union(box);
     }
@@ -121,7 +159,7 @@ export async function createRealisticRenderer(
   // millimetres, so they are left untouched.
   if (bvhClip && Math.abs(bounds.min.y) > 0.02) {
     const drop = new THREE.Vector3(0, -bounds.min.y, 0);
-    character.group.position.add(drop);
+    for (const g of performers) g.position.add(drop);
     for (const box of sampleBoxes) box.translate(drop);
     bounds.translate(drop);
   }
@@ -209,7 +247,7 @@ export async function createRealisticRenderer(
     camera.updateMatrixWorld(true);
   }
   // Control passes: same character state and camera, different shading.
-  const studioObjects = scene.children.filter((o) => o !== character.group);
+  const studioObjects = scene.children.filter((o) => !performers.includes(o));
   const background = scene.background;
   const black = new THREE.Color(0, 0, 0);
   const maskMaterial = flatMaterial(personColors[0]!);
