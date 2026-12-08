@@ -9,7 +9,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { localBrowser, assetUrl } from "./lib/localBrowser";
 import { hash, ffmpeg, probe, writeJson } from "./lib/media";
 import type { SkeletonFrame } from "../src/evaluation/types";
-import type { ReferenceOptions } from "../src/rendering/realistic";
+import type { ExtraPerformer, ReferenceOptions } from "../src/rendering/realistic";
 import { passNames, type PassName } from "../src/rendering/passes";
 
 const defaults: Record<string, string> = {
@@ -26,6 +26,7 @@ const defaults: Record<string, string> = {
   "--hand-contact": "false",
   "--animation-smooth": "0",
   "--in-place": "false",
+  "--extras": "",
   "--width": "832",
   "--height": "480",
   "--fps": "16",
@@ -126,6 +127,14 @@ try {
     handContact: get("--hand-contact") === "true",
     animationSmooth: num("--animation-smooth"),
     inPlace: get("--in-place") === "true",
+    ...(get("--extras")
+      ? {
+          extras: (JSON.parse(get("--extras")) as ExtraPerformer[]).map((e) => ({
+            ...e,
+            animation: assetUrl(assetRoot, e.animation),
+          })),
+        }
+      : {}),
   };
   const info = await page.evaluate((o) => window.reference!.init(o), options);
   const skeletons: SkeletonFrame[] = [];

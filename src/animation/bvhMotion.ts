@@ -348,7 +348,9 @@ export function bvhMotion(
       hips.x = centre.x;
       hips.z = centre.z;
     }
-    b.hips!.position.copy(b.hips!.parent!.worldToLocal(toCharacter(hips)));
+    // The group's floor offset (x/z) places extra performers side by side.
+    const at = toCharacter(hips).add(new THREE.Vector3(character.group.position.x, 0, character.group.position.z));
+    b.hips!.position.copy(b.hips!.parent!.worldToLocal(at));
     character.group.updateMatrixWorld(true);
     const right = (l: THREE.Bone, r: THREE.Bone) => world(r).sub(world(l));
     alignBasis(
