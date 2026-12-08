@@ -73,7 +73,53 @@
       "action": "punches right and left across her chest with bouncing knees, smiling at the camera"
     },
     {
-      "id": "s06-ponytail-fix-closeup",
+      "id": "s06-squat-press",
+      "motion": "animations/generated/kling-squat-press-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "seed": 13,
+      "action": "does deep squats with an overhead press, focused and determined, lips parted, breathing hard"
+    },
+    {
+      "id": "s07-skater-hops",
+      "motion": "animations/generated/kling-skater-hops-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "seed": 14,
+      "action": "leaps side to side in skater hops with sweeping arms, playful grin"
+    },
+    {
+      "id": "s08-side-crunch-medium",
+      "motion": "animations/generated/kling-side-crunch-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "framing": "medium",
+      "seed": 15,
+      "action": "does standing side crunches, knee to elbow, hands behind her head, intense focus, sweat glistening"
+    },
+    {
+      "id": "s09-twist-jumps-orbit",
+      "motion": "animations/generated/kling-twist-jumps-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "camera": "orbit",
+      "seed": 16,
+      "action": "does quick twist jumps with swinging arms, laughing"
+    },
+    {
+      "id": "s10-ponytail-fix-closeup",
       "motion": "animations/generated/kling-ponytail-fix-1.bvh",
       "start": 0.3,
       "speed": 1.0,
@@ -86,61 +132,15 @@
       "action": "tightens her ponytail and adjusts her headband with both hands, slightly out of breath, then smiles warmly at the camera"
     },
     {
-      "id": "s07-squat-press",
-      "motion": "animations/generated/kling-squat-press-1.bvh",
+      "id": "s11-front-kicks",
+      "motion": "animations/generated/kling-front-kicks-1.bvh",
       "start": 0.3,
       "speed": 1.0,
       "bars": 2,
       "duration": 0,
       "inPlace": true,
-      "seed": 13,
-      "action": "does deep squats with an overhead press, focused and determined, lips parted, breathing hard"
-    },
-    {
-      "id": "s08-skater-hops",
-      "motion": "animations/generated/kling-skater-hops-1.bvh",
-      "start": 0.3,
-      "speed": 1.0,
-      "bars": 2,
-      "duration": 0,
-      "inPlace": true,
-      "seed": 14,
-      "action": "leaps side to side in skater hops with sweeping arms, playful grin"
-    },
-    {
-      "id": "s09-side-crunch-medium",
-      "motion": "animations/generated/kling-side-crunch-1.bvh",
-      "start": 0.3,
-      "speed": 1.0,
-      "bars": 2,
-      "duration": 0,
-      "inPlace": true,
-      "framing": "medium",
-      "seed": 15,
-      "action": "does standing side crunches, knee to elbow, hands behind her head, intense focus, sweat glistening"
-    },
-    {
-      "id": "s10-twist-jumps-orbit",
-      "motion": "animations/generated/kling-twist-jumps-1.bvh",
-      "start": 0.3,
-      "speed": 1.0,
-      "bars": 2,
-      "duration": 0,
-      "inPlace": true,
-      "camera": "orbit",
-      "seed": 16,
-      "action": "does quick twist jumps with swinging arms, laughing"
-    },
-    {
-      "id": "s11-hands-on-knees",
-      "motion": "animations/generated/kling-hands-on-knees-breath-1.bvh",
-      "start": 0.3,
-      "speed": 1.0,
-      "bars": 2,
-      "duration": 0,
-      "inPlace": true,
-      "seed": 17,
-      "action": "bends forward with her hands on her knees catching her breath, then straightens up, pushes her ponytail back and laughs at the camera"
+      "seed": 22,
+      "action": "does alternating front kicks with swinging arms, fierce and energetic"
     },
     {
       "id": "s12-glute-bridges",
@@ -207,40 +207,18 @@
       "elevation": 20
     },
     {
-      "id": "s16-front-kicks",
-      "motion": "animations/generated/kling-front-kicks-1.bvh",
+      "id": "s16-hands-on-knees",
+      "motion": "animations/generated/kling-hands-on-knees-breath-1.bvh",
       "start": 0.3,
       "speed": 1.0,
       "bars": 2,
       "duration": 0,
       "inPlace": true,
-      "seed": 22,
-      "action": "does alternating front kicks with swinging arms, fierce and energetic"
+      "seed": 17,
+      "action": "bends forward with her hands on her knees catching her breath, then straightens up, pushes her ponytail back and laughs at the camera"
     },
     {
-      "id": "s17-side-lunges-orbit",
-      "motion": "animations/generated/kling-side-lunges-1.bvh",
-      "start": 0.15,
-      "speed": 1.158,
-      "camera": "orbit",
-      "orbitDegrees": 30,
-      "action": "does deep side lunges pressing both arms overhead, smiling at the camera",
-      "bars": 2,
-      "duration": 0
-    },
-    {
-      "id": "s18-jumping-jacks-orbit",
-      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
-      "start": 0.1,
-      "speed": 1.125,
-      "bars": 2,
-      "duration": 0,
-      "camera": "orbit",
-      "orbitDegrees": 30,
-      "action": "does jumping jacks with full overhead claps, laughing, out of breath"
-    },
-    {
-      "id": "s19-wipe-sweat-closeup",
+      "id": "s17-wipe-sweat-closeup",
       "motion": "animations/generated/kling-wipe-sweat-1.bvh",
       "start": 0.3,
       "speed": 1.0,
@@ -253,7 +231,53 @@
       "character": "models/mixamo/jeniffer.fbx"
     },
     {
-      "id": "s20-head-turn-smile-closeup",
+      "id": "s18-fix-strap-closeup",
+      "motion": "animations/generated/kling-fix-strap-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "framing": "closeup",
+      "character": "models/mixamo/jeniffer.fbx",
+      "seed": 23,
+      "action": "adjusts the strap of her leotard on her shoulder, catches her breath and smiles at the camera, relaxed"
+    },
+    {
+      "id": "s19-side-lunges-orbit",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "does deep side lunges pressing both arms overhead, smiling at the camera",
+      "bars": 2,
+      "duration": 0
+    },
+    {
+      "id": "s20-jumping-jacks-orbit",
+      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
+      "start": 0.1,
+      "speed": 1.125,
+      "bars": 2,
+      "duration": 0,
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "does jumping jacks with full overhead claps, laughing, out of breath"
+    },
+    {
+      "id": "s21-knee-lifts",
+      "motion": "animations/generated/kling-knee-lifts-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "seed": 24,
+      "action": "does fast knee lifts touching the opposite elbow to each knee, energetic, grinning"
+    },
+    {
+      "id": "s22-head-turn-smile-closeup",
       "motion": "animations/generated/kling-head-turn-smile-1.bvh",
       "start": 0.3,
       "speed": 1.0,
@@ -262,7 +286,7 @@
       "framing": "closeup",
       "inPlace": true,
       "seed": 6,
-      "action": "turns her head to the camera, tilts it playfully and breaks into a bright smile, hands on her hips",
+      "action": "turns her head to the camera with hands on her hips, catching her breath after the workout, and breaks into a bright, proud smile",
       "character": "models/mixamo/jeniffer.fbx"
     }
   ]
