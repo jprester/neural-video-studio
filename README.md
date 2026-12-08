@@ -21,6 +21,17 @@ yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --uploa
 
 The Kling/Fal experiment sections below are historical and remain reproducible.
 
+
+### Face pass (full-body shots)
+
+Full-body faces are ~35 px and smear on fast moves. Set `"facePass": true` on a full-body SCAIL shot: `shots:compile` adds a waist-up render of the same motion, and `shots:assemble` composites its face onto the full-body render (`scripts/facepass/composite.py`, aligned from the rig's ground truth, calibrated per render with the YuNet face detector). One-time setup:
+
+```
+python3 -m venv .venv-facepass && .venv-facepass/bin/pip install opencv-python-headless numpy
+```
+
+The detector model lives in `../../assets/models/yunet/` (see its README). Override the interpreter with `FACEPASS_PYTHON`.
+
 ## Setup and preview
 
 Milestone 1 is implemented with React, Vite, strict TypeScript and Three.js. Use Node.js 22.20+ and Yarn; FFmpeg and ffprobe must be on PATH for export.

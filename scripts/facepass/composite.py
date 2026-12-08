@@ -17,7 +17,9 @@ colour-matched to the full-body frame.
 Needs opencv-python-headless and the YuNet model
 (opencv_zoo face_detection_yunet_2023mar.onnx).
 
-python composite.py FULL.mp4 FULL_GT.json CLOSE.mp4 CLOSE_GT.json OUT.mp4 --yunet yunet.onnx [--debug]
+python composite.py FULL.mp4 FULL_GT.json CLOSE.mp4 CLOSE_GT.json OUT.mp4 --yunet yunet.onnx [--gt-offset N] [--debug]
+
+--gt-offset: the clips are a chunk starting at this frame of the ground truth.
 """
 import argparse
 import json
@@ -79,13 +81,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("full"), ap.add_argument("full_gt"), ap.add_argument("close"), ap.add_argument("close_gt"), ap.add_argument("out")
     ap.add_argument("--yunet", required=True)
+    ap.add_argument("--gt-offset", type=int, default=0)
     ap.add_argument("--debug", action="store_true")
     a = ap.parse_args()
     full, close = read(a.full), read(a.close)
     n = min(len(full), len(close))
     H, W = full[0].shape[:2]
     ch, cw = close[0].shape[:2]
-    rf, rc = rig_head(a.full_gt, W, H)[:n], rig_head(a.close_gt, cw, ch)[:n]
+    o = a.gt_offset
+    rf, rc = rig_head(a.full_gt, W, H)[o : o + n], rig_head(a.close_gt, cw, ch)[o : o + n]
+    if len(rf) < n or len(rc) < n:
+        raise SystemExit(f"ground truth has too few frames for offset {o} + {n}")
     ff, fc = fit(full[:n], rf, a.yunet), fit(close[:n], rc, a.yunet)
     print(f"full fit: scale {ff[0]:.3f}, face/head {ff[3]:.2f}, {ff[4]}/{n} detections, rms {ff[5]:.1f}px")
     print(f"close fit: scale {fc[0]:.3f}, face/head {fc[3]:.2f}, {fc[4]}/{n} detections, rms {fc[5]:.1f}px")

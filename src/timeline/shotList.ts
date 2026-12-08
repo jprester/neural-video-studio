@@ -55,6 +55,11 @@ export interface Shot {
   /** Reuse this shot's renders from an earlier production (its file name,
    * e.g. "golden-hour-v6") instead of rendering it again. */
   reuse?: string;
+  /** Full-body shots: also render the same motion waist-up and composite
+   * that render's face onto this one (scripts/facepass), since a full-body
+   * face is ~35 px and smears on fast moves (session 11). Costs one more
+   * chunk per chunk; never reused from another production. */
+  facePass?: boolean;
   /** scail (default): pose-driven from the previs. i2v: image-to-video from
    * `startImage` and the prompt alone, with no skeleton, so face and hands
    * move freely (close-ups, session 7). */
@@ -118,6 +123,10 @@ export const outputNode = (shot: Shot) => (shot.renderer === "i2v" ? "15" : "26"
 /** Run label of a shot's chunk; reused shots point at the earlier production. */
 export const chunkLabel = (name: string, shot: Shot, index: number) =>
   `${shot.reuse ?? name}-${shot.id}-c${index + 1}`;
+/** Run label of a face-pass chunk (always rendered by this production). */
+export const faceLabel = (name: string, shot: Shot, index: number) => `${name}-${shot.id}-face-c${index + 1}`;
+/** The shot as rendered for its face pass: same motion and camera, waist-up. */
+export const faceShot = (shot: Shot): Shot => ({ ...shot, framing: "medium", facePass: false, reuse: undefined });
 /** Frames the edit skips at the start of the first chunk. */
 export const skipFrames = (shot: Shot, fps: number) =>
   shot.renderer === "i2v" ? 0 : leadFrames(shot, fps);
@@ -180,6 +189,8 @@ export function validateProduction(input: Production) {
       errors.push(`${s.id}: speed needs a .bvh motion`);
     if (!s.motion) errors.push(`${s.id}: motion is required`);
     if (!s.action) errors.push(`${s.id}: action is required`);
+    if (s.facePass && ((s.framing ?? "full") !== "full" || s.renderer === "i2v"))
+      errors.push(`${s.id}: facePass is for full-body SCAIL shots`);
   }
   if (errors.length) throw new Error(`Invalid production "${p.title}":\n- ${errors.join("\n- ")}`);
   return p;
@@ -275,7 +286,10 @@ export function estimateGpu(p: Production, pricePerHour = 2.69) {
   const pixels = (p.width * p.height) / (832 * 480);
   const perChunk = (multiView(p) ? 66 : 58) * Math.pow(pixels, 1.5);
   // Reused shots cost nothing; an i2v clip costs about one chunk.
-  const count = p.shots.reduce((n, s) => n + (s.reuse ? 0 : chunks(s, p.fps).length), 0);
+  const count = p.shots.reduce(
+    (n, s) => n + (s.reuse ? 0 : chunks(s, p.fps).length) + (s.facePass ? chunks(s, p.fps).length : 0),
+    0,
+  );
   const seconds = count * perChunk;
   return { chunks: count, seconds, usd: (seconds / 3600) * pricePerHour };
 }
