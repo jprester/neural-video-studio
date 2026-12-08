@@ -5,9 +5,9 @@ ComfyUI-Frame-Interpolation (MIT, cloned outside custom_nodes so ComfyUI does
 not load it). At cut boundaries the in-between frame repeats the outgoing
 frame instead of morphing one shot into the next.
 
-  python interp.py IN.mp4 OUT.mp4 --cuts 61,122 [--comfy DIR] [--node DIR] [--weights rife47.pth]
+  /workspace/runpod-slim/ComfyUI/.venv-cu132/bin/python interp.py IN.mp4 OUT.mp4 --cuts 61,122 [--comfy DIR] [--node DIR] [--weights rife47.pth]
 
-Audio, if any, is copied from IN.
+Audio, if any, is copied from IN. Weights: https://huggingface.co/marduk191/rife/resolve/main/rife47.pth
 """
 import argparse
 import json
