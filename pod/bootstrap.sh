@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # First command on a fresh ComfyUI pod (template 7x39cme9m8). Run from /workspace
-# after unpacking the pod/ bundle there (scripts/pod-session.ts pack prints it):
+# after unpacking the bundle from `yarn session pack` there:
+#   echo "$B" | base64 -d | tar xzf - --no-same-owner   (the volume refuses chown)
 #   bash bootstrap.sh PROFILE STOP_MINUTES [post]
 # Arms the auto-stop, starts the file server, downloads weights for PROFILE
 # (see setup-models.sh) and, with "post", installs SeedVR2 + RIFE for post.sh.

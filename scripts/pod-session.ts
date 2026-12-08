@@ -13,6 +13,7 @@
 // Env: COMFY_TOKEN (ComfyUI password), XFER_TOKEN (file server). Neither is logged.
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
 import { readFile, writeFile } from "node:fs/promises";
 import { comfyClient } from "../src/providers/comfy.server";
 
@@ -28,11 +29,11 @@ const log = (msg: string) => console.log(`${stamp()} ${msg}`);
 
 if (cmd === "pack") {
   const out = execFileSync("tar", [
-    "--no-xattrs", "--no-mac-metadata", "-czf", "-",
+    "--no-xattrs", "--no-mac-metadata", "-cf", "-",
     "-C", "pod", "bootstrap.sh", "setup-models.sh", "post.sh", "xfer.py",
     "-C", "../scripts/rife", "interp.py",
   ], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
-  const b64 = out.toString("base64");
+  const b64 = gzipSync(out).toString("base64");
   if (b64.length > 16_000) throw new Error(`bundle ${b64.length} chars exceeds the 16 KB exec env limit`);
   console.log(b64);
   process.exit(0);
@@ -112,6 +113,9 @@ log("assemble");
 run("yarn", ["-s", "shots:assemble", file]);
 
 if (!has("--no-post")) {
+  // ComfyUI keeps the last model in VRAM; SeedVR2 needs that memory.
+  await comfyClient(comfyUrl, comfyToken).free();
+  await sleep(5000);
   for (const f of ["final.mp4", "cuts.txt"]) {
     const res = await xfer("PUT", `/${f}`, await readFile(path.join(prod, f)));
     if (res.status !== 201) throw new Error(`upload ${f}: ${res.status}`);

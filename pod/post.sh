@@ -25,7 +25,7 @@ for ((i = 0; i < ${#bounds[@]} - 1; i++)); do
   batch=$(( (n - 1 + 3) / 4 * 4 + 1 ))   # smallest 4k+1 >= n: one batch per shot
   (cd "$SV" && "$PY" inference_cli.py "$seg.mp4" --output "$seg-up.mp4" --dit_model "$model" \
     --model_dir /local/seedvr2 --resolution "$height" --batch_size "$batch" \
-    --color_correction lab --video_backend ffmpeg > "$seg.log" 2>&1) || { echo "SEEDVR2 FAIL shot $i"; tail -5 "$seg.log"; exit 1; }
+    --color_correction lab --vae_decode_tiled --video_backend ffmpeg > "$seg.log" 2>&1) || { echo "SEEDVR2 FAIL shot $i"; tail -5 "$seg.log"; exit 1; }
   got=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$seg-up.mp4")
   echo "shot $i: frames $a-$b ($n) -> $got"
   echo "file '$seg-up.mp4'" >> "$work/list.txt"

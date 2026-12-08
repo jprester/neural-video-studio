@@ -102,6 +102,13 @@ export function comfyClient(server: string, token = process.env.COMFY_TOKEN) {
   return {
     stats: () => json("/system_stats"),
     models: (folder: string) => json(`/models/${folder}`) as Promise<string[]>,
+    /** Unload models and free VRAM, e.g. before another GPU tool runs on the pod. */
+    free: () =>
+      call("/free", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unload_models: true, free_memory: true }),
+      }, safe),
     objectInfo: (node?: string) =>
       json(node ? `/object_info/${encodeURIComponent(node)}` : "/object_info"),
     async upload(file: string) {
