@@ -6,6 +6,8 @@
 //
 //   node --import tsx scripts/openrouter-edit.ts SOURCE.mp4 OUT_DIR LABEL "prompt" [REF.png ...] \
 //     --max-usd 1.1 [--model alibaba/happywan] [--resolution 720p] [--seed N] [--env-file .env]
+//     [--no-task] (model takes the video as a plain reference, no "edit" task)
+//     [--duration N] [--no-resolution] [--no-audio-field] [--est-usd X] (price formats the script can't read)
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -15,7 +17,8 @@ import { createFalClient } from "@fal-ai/client";
 const API = "https://openrouter.ai/api/v1";
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const positional = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
+const bool = new Set(["--no-task", "--no-resolution", "--no-audio-field"]);
+const positional = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && !bool.has(args[i - 1]!)));
 const [source, outDir, label, prompt, ...refs] = positional;
 if (!source || !outDir || !label || !prompt) throw new Error('usage: openrouter-edit.ts SOURCE.mp4 OUT_DIR LABEL "prompt" [REF...] --max-usd X');
 const envFile = flag("--env-file");
@@ -25,6 +28,8 @@ if (!key || !process.env.FAL_KEY) throw new Error("OPENROUTER_API_KEY and FAL_KE
 const model = flag("--model") ?? "alibaba/happywan";
 const resolution = flag("--resolution") ?? "720p";
 const seed = flag("--seed") === undefined ? undefined : Number(flag("--seed"));
+const has = (name: string) => args.includes(name);
+const duration = flag("--duration") === undefined ? undefined : Number(flag("--duration"));
 const maxUsd = Number(flag("--max-usd"));
 if (!(maxUsd > 0)) throw new Error("--max-usd required");
 const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
@@ -33,7 +38,9 @@ const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/j
 const seconds = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", source]).toString());
 const models = (await (await fetch(`${API}/videos/models`)).json()) as { data: { id: string; pricing_skus: Record<string, string> }[] };
 const skus = models.data.find((m) => m.id === model)?.pricing_skus ?? {};
-const cost = Math.ceil(seconds) * (Number(skus[`duration_seconds_${resolution}`]) + Number(skus[`input_video_seconds_${resolution}`]));
+const listed = Math.ceil(seconds) * (Number(skus[`duration_seconds_${resolution}`]) + Number(skus[`input_video_seconds_${resolution}`] ?? 0));
+// Other price formats (cents per second, video tokens): the caller states an estimate.
+const cost = Number.isFinite(listed) ? listed : Number(flag("--est-usd"));
 console.log(`${model} edit: ${seconds.toFixed(1)} s source at ${resolution} ≈ $${cost.toFixed(2)} (cap $${maxUsd})`);
 if (!(cost <= maxUsd)) throw new Error("estimate exceeds --max-usd (or price unknown)");
 
@@ -59,7 +66,11 @@ if (!ledger[label]) {
   const res = await fetch(`${API}/videos`, {
     method: "POST", headers,
     body: JSON.stringify({
-      model, prompt, task: "edit", resolution, generate_audio: false,
+      model, prompt,
+      ...(has("--no-audio-field") ? {} : { generate_audio: false }),
+      ...(has("--no-task") ? {} : { task: "edit" }),
+      ...(has("--no-resolution") ? {} : { resolution }),
+      ...(duration === undefined ? {} : { duration }),
       ...(seed === undefined ? {} : { seed }),
       input_references: [
         { type: "video_url", video_url: { url: video } },
