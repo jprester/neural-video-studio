@@ -10,7 +10,9 @@ import {
   CHUNK_OVERLAP,
   chunks,
   cutFrames,
-  leadFrames,
+  chunkLabel,
+  outputNode,
+  skipFrames,
   validateProduction,
   type Production,
 } from "../src/timeline/shotList";
@@ -32,10 +34,10 @@ let n = 0;
 for (const [s, shot] of production.shots.entries()) {
   const parts: string[] = [];
   for (const chunk of chunks(shot, production.fps)) {
-    const video = await latestOutput(runs, `${name}-${shot.id}-c${chunk.index + 1}`, "26");
+    const video = await latestOutput(runs, chunkLabel(name, shot, chunk.index), outputNode(shot));
     inputs.push("-i", video);
     // The first chunk skips the lead frames (reference artefact, see leadFrames).
-    const skip = chunk.index === 0 ? leadFrames(shot, production.fps) : CHUNK_OVERLAP;
+    const skip = chunk.index === 0 ? skipFrames(shot, production.fps) : CHUNK_OVERLAP;
     filters.push(`[${n}:v]trim=start_frame=${skip},setpts=PTS-STARTPTS,fps=${production.fps},scale=${production.width}:${production.height}[c${n}]`);
     parts.push(`[c${n}]`);
     n++;

@@ -91,6 +91,14 @@ export interface BvhOptions {
    * are averaged over the window, which hides extraction jitter that shows in
    * close-ups. */
   smooth?: number;
+  /** Floor moves: keep the lowest body point (knee, hand, back) on the floor
+   * in every frame, not only over the whole window. Extraction lets the body
+   * bob, so kneeling and lying performers hovered between contacts. */
+  plant?: boolean;
+  /** Scale each joint's motion about its mean position over the window
+   * (1 = as extracted). Small extracted moves, like a bridge's hip lift,
+   * read as barely moving after neural rendering. */
+  amplitude?: number;
 }
 
 /** Relaxed finger curl (radians) per knuckle; extracted motion has no hands,
@@ -126,7 +134,8 @@ export function bvhMotion(
   const start = options.start ?? 0,
     window = options.window ?? 10,
     speed = options.speed ?? 1,
-    smooth = options.smooth ?? 0;
+    smooth = options.smooth ?? 0,
+    amplitude = options.amplitude ?? 1;
   const root = new THREE.Group();
   root.add(bvh.skeleton.bones[0]!);
   const byName = new Map(bvh.skeleton.bones.map((b) => [b.name, b]));
@@ -203,14 +212,27 @@ export function bvhMotion(
   };
   const feet = ["leftAnkle", "rightAnkle", "leftToe", "rightToe"] as const;
   const samples: THREE.Vector3[] = [];
+  const mean = Object.fromEntries(
+    (Object.keys(cmuJoints) as SourceJoint[]).map((j) => [j, new THREE.Vector3()]),
+  ) as Record<SourceJoint, THREE.Vector3>;
   let floor = Infinity; // in scaled source units: y * scale - clearance
   for (let s = 0; s <= window; s += 1 / 30) {
     pose(s);
     samples.push(p("hips"));
+    for (const j of joints) mean[j].add(p(j));
     for (const j of feet) floor = Math.min(floor, p(j).y * scale - charLowest);
     for (const [j, r] of Object.entries(radius) as Array<[SourceJoint, number]>)
       floor = Math.min(floor, p(j).y * scale - r);
   }
+  for (const j of joints) mean[j].divideScalar(samples.length);
+  // Per-frame contact height (scaled source units), as in the window pass.
+  const contact = () => {
+    let f = Infinity;
+    for (const j of feet) f = Math.min(f, current[j].y * scale - charLowest);
+    for (const [j, r] of Object.entries(radius) as Array<[SourceJoint, number]>)
+      f = Math.min(f, current[j].y * scale - r);
+    return f;
+  };
   const lowest = floor / scale;
   const centre = samples
     .reduce((a, v) => a.add(v), new THREE.Vector3())
@@ -244,6 +266,12 @@ export function bvhMotion(
       for (const j of joints) current[j].add(p(j));
     }
     for (const j of joints) current[j].divideScalar(n);
+    if (amplitude !== 1)
+      for (const j of joints) current[j].sub(mean[j]).multiplyScalar(amplitude).add(mean[j]);
+    if (options.plant) {
+      const dy = (contact() - floor) / scale;
+      for (const j of joints) current[j].y -= dy;
+    }
     const hips = q("hips");
     if (options.inPlace) {
       hips.x = centre.x;

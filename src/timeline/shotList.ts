@@ -34,6 +34,12 @@ export interface Shot {
   character?: string;
   /** Camera tilt above the horizon in degrees (floor moves: ~20). */
   elevation?: number;
+  /** Camera turned around the performer, degrees (three-quarter views). */
+  azimuth?: number;
+  /** Keep the lowest body point on the floor every frame (floor moves). */
+  plant?: boolean;
+  /** Scale extracted motion about its mean pose (1 = as extracted). */
+  amplitude?: number;
   /** Motion smoothing window in seconds (default: 0.15 for close-ups, where
    * extraction jitter shows, else 0). */
   smooth?: number;
@@ -46,6 +52,15 @@ export interface Shot {
   /** What the performer does, inserted into the prompt. */
   action: string;
   seed?: number;
+  /** Reuse this shot's renders from an earlier production (its file name,
+   * e.g. "golden-hour-v6") instead of rendering it again. */
+  reuse?: string;
+  /** scail (default): pose-driven from the previs. i2v: image-to-video from
+   * `startImage` and the prompt alone, with no skeleton, so face and hands
+   * move freely (close-ups, session 7). */
+  renderer?: "scail" | "i2v";
+  /** i2v start frame, a path under the media root. */
+  startImage?: string;
 }
 export interface Production {
   title: string;
@@ -94,8 +109,21 @@ export const MAX_LEAD_FRAMES = 6;
 export function leadFrames(shot: Shot, fps: number) {
   return Math.min(MAX_LEAD_FRAMES, renderFrames(shot, fps) - cutFrames(shot, fps));
 }
+/** i2v renders one clip of 4n+1 frames (Wan's constraint) covering the cut. */
+export function i2vFrames(shot: Shot, fps: number) {
+  return Math.ceil((cutFrames(shot, fps) - 1) / 4) * 4 + 1;
+}
+/** Workflow output node holding the video, per renderer. */
+export const outputNode = (shot: Shot) => (shot.renderer === "i2v" ? "15" : "26");
+/** Run label of a shot's chunk; reused shots point at the earlier production. */
+export const chunkLabel = (name: string, shot: Shot, index: number) =>
+  `${shot.reuse ?? name}-${shot.id}-c${index + 1}`;
+/** Frames the edit skips at the start of the first chunk. */
+export const skipFrames = (shot: Shot, fps: number) =>
+  shot.renderer === "i2v" ? 0 : leadFrames(shot, fps);
 /** Chunk windows into the rendered frames. */
 export function chunks(shot: Shot, fps: number) {
+  if (shot.renderer === "i2v") return [{ index: 0, start: 0 }];
   const count = (renderFrames(shot, fps) - CHUNK_FRAMES) / CHUNK_STEP + 1;
   return Array.from({ length: count }, (_, index) => ({ index, start: index * CHUNK_STEP }));
 }
@@ -208,6 +236,9 @@ export function shotRenderOptions(
     animationSpeed: shot.speed ?? 1,
     inPlace: shot.inPlace ?? false,
     elevation: shot.elevation ?? 0,
+    azimuth: shot.azimuth ?? 0,
+    plant: shot.plant ?? false,
+    amplitude: shot.amplitude ?? 1,
     animationSmooth: smoothFor(shot),
   };
 }
@@ -229,6 +260,9 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--animation-speed", String(shot.speed ?? 1),
     "--in-place", String(shot.inPlace ?? false),
     "--elevation", String(shot.elevation ?? 0),
+    "--azimuth", String(shot.azimuth ?? 0),
+    "--plant", String(shot.plant ?? false),
+    "--amplitude", String(shot.amplitude ?? 1),
     "--animation-smooth", String(smoothFor(shot)),
   ];
 }
@@ -240,7 +274,8 @@ export function estimateGpu(p: Production, pricePerHour = 2.69) {
   // Attention cost grows faster than pixel count: 720p measured ~3.4x 480p.
   const pixels = (p.width * p.height) / (832 * 480);
   const perChunk = (multiView(p) ? 66 : 58) * Math.pow(pixels, 1.5);
-  const count = p.shots.reduce((n, s) => n + chunks(s, p.fps).length, 0);
+  // Reused shots cost nothing; an i2v clip costs about one chunk.
+  const count = p.shots.reduce((n, s) => n + (s.reuse ? 0 : chunks(s, p.fps).length), 0);
   const seconds = count * perChunk;
   return { chunks: count, seconds, usd: (seconds / 3600) * pricePerHour };
 }

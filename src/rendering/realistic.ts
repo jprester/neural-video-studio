@@ -35,6 +35,12 @@ export interface ReferenceOptions {
   framing?: "full" | "medium" | "closeup";
   /** Camera tilt above the horizon, degrees (looks down at the subject). */
   elevation?: number;
+  /** Turn the camera around the performer (degrees, + = toward her right). */
+  azimuth?: number;
+  /** BVH: keep the lowest body point on the floor every frame. */
+  plant?: boolean;
+  /** BVH: scale motion about its mean pose (1 = as extracted). */
+  amplitude?: number;
   /** Seconds into a .bvh source clip where the shot starts. */
   animationStart?: number;
   /** BVH playback rate (1 = as captured). */
@@ -76,6 +82,8 @@ export async function createRealisticRenderer(
       smooth: options.animationSmooth ?? 0,
       window: options.frames / options.fps,
       inPlace: options.inPlace ?? false,
+      plant: options.plant ?? false,
+      amplitude: options.amplitude ?? 1,
     });
   } else {
     const source = await loadRig(options.animation);
@@ -173,6 +181,10 @@ export async function createRealisticRenderer(
     const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), baseOffset).normalize();
     baseOffset.applyAxisAngle(side, -THREE.MathUtils.degToRad(options.elevation));
   }
+  // Azimuth: a three-quarter view keeps overlapping legs apart on floor moves
+  // (a pure side view let SCAIL swap the kneeling leg, session 7).
+  if (options.azimuth)
+    baseOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(options.azimuth));
   camera.position.copy(aim).add(baseOffset);
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);
