@@ -68,13 +68,31 @@ export function comfyClient(server: string, token = process.env.COMFY_TOKEN) {
   const auth: Record<string, string> = token
     ? { Authorization: `Bearer ${token}` }
     : {};
-  const call = (url: string, init: RequestInit = {}) =>
-    fetch(base + url, {
-      ...init,
-      headers: { ...auth, ...(init.headers as Record<string, string>) },
-    });
-  async function json(url: string, init?: RequestInit) {
-    const res = await call(url, init);
+  // The RunPod proxy sometimes resets or stalls a connection. Every request
+  // gets a timeout; requests that are safe to repeat (polling, downloads,
+  // overwriting uploads) are retried. Queueing a prompt is never retried,
+  // so a dropped response cannot start the same job twice.
+  const call = async (
+    url: string,
+    init: RequestInit = {},
+    { retries = 0, timeoutMs = 120_000 } = {},
+  ) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await fetch(base + url, {
+          ...init,
+          signal: AbortSignal.timeout(timeoutMs),
+          headers: { ...auth, ...(init.headers as Record<string, string>) },
+        });
+      } catch (e) {
+        if (attempt >= retries) throw e;
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      }
+    }
+  };
+  const safe = { retries: 5 };
+  async function json(url: string, init?: RequestInit, opts = safe) {
+    const res = await call(url, init, opts);
     if (!res.ok)
       throw new Error(
         `${init?.method ?? "GET"} ${url}: ${res.status} ${await res.text()}`,
@@ -83,6 +101,7 @@ export function comfyClient(server: string, token = process.env.COMFY_TOKEN) {
   }
   return {
     stats: () => json("/system_stats"),
+    models: (folder: string) => json(`/models/${folder}`) as Promise<string[]>,
     objectInfo: (node?: string) =>
       json(node ? `/object_info/${encodeURIComponent(node)}` : "/object_info"),
     async upload(file: string) {
@@ -97,11 +116,15 @@ export function comfyClient(server: string, token = process.env.COMFY_TOKEN) {
       return r.subfolder ? `${r.subfolder}/${r.name}` : String(r.name);
     },
     async queue(workflow: Workflow) {
-      const r = await json("/prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: workflow }),
-      });
+      const r = await json(
+        "/prompt",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: workflow }),
+        },
+        { retries: 0 },
+      );
       if (r.node_errors && Object.keys(r.node_errors).length)
         throw new Error(`Node errors: ${JSON.stringify(r.node_errors)}`);
       return String(r.prompt_id);
@@ -128,9 +151,17 @@ export function comfyClient(server: string, token = process.env.COMFY_TOKEN) {
         subfolder: file.subfolder,
         type: file.type,
       });
-      const res = await call(`/view?${q}`);
-      if (!res.ok) throw new Error(`download ${file.filename}: ${res.status}`);
-      await writeFile(destination, Buffer.from(await res.arrayBuffer()));
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const res = await call(`/view?${q}`, {}, { retries: 3, timeoutMs: 600_000 });
+          if (!res.ok) throw new Error(`download ${file.filename}: ${res.status}`);
+          await writeFile(destination, Buffer.from(await res.arrayBuffer()));
+          return;
+        } catch (e) {
+          // A reset can also hit mid-body; restart the download.
+          if (attempt >= 3) throw e;
+        }
+      }
     },
   };
 }

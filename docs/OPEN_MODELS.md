@@ -68,6 +68,8 @@ Resolution: 832×480 by default; for 720p set `20.inputs.width=1280`, `20.inputs
 
 ## GPU session runbook
 
+Pod session runner (since 8 December 2026). After a quoted go: create the pod from template `7x39cme9m8` (ports 8188, 8000; env `COMFYUI_PASSWORD`, `XFER_TOKEN`), unpack `yarn session pack` into `/workspace` and run `bash bootstrap.sh PROFILE MINUTES post` (auto-stop, file server, weights, SeedVR2 + RIFE), then `COMFY_TOKEN=… XFER_TOKEN=… yarn session run shots/NAME.json --pod ID`, then terminate. The template's `/workspace` volume has a 50 GB quota, so the I2V model goes to the container disk. Client calls time out and retry (except queueing), because the RunPod proxy occasionally drops connections.
+
 Cost policy for occasional sessions (1–2 hours a week, irregular): **no persistent storage**. Network volumes bill per GB-hour from creation until deletion, and a stopped pod still bills its volume disk at a higher rate. So each session creates a pod, downloads weights (~80 GB for SCAIL-2 + VACE), works, then **terminates** it. At pod download speeds the re-download costs minutes of GPU time, less than a month of idle storage. Revisit if sessions become frequent.
 
 1. Agree on GPU, price, duration and cap in chat. Claude creates the pod only after an explicit go.

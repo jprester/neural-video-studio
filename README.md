@@ -8,6 +8,8 @@ Code-first filmmaking: deterministic 3D previsualization followed by optional ge
 yarn dev                              # shot-list previs player (shots/*.json), see docs/SHOT_LISTS.md
 yarn shots:compile shots/golden-hour-v1.json   # passes + chunks + previs.mp4 + GPU session plan
 yarn comfy:batch PATH/session.json --server URL  # run a whole session plan on a ComfyUI pod
+yarn session pack  # pod bundle (bootstrap, setup-models, post, xfer, RIFE) as one base64 string
+yarn session run shots/NAME.json --pod POD_ID  # wait for models, render, assemble, upscale (SeedVR2) + 32 fps (RIFE) on the pod, download
 node --import tsx scripts/fal-kling-i2v.ts PLAN.json OUT_DIR --seconds 4 --max-usd X --env-file .env  # same I2V plan on Kling 4 Flash via Fal (paid; each job submitted once)
 yarn shots:assemble shots/golden-hour-v1.json  # join chunks and shots into final.mp4
 yarn export:passes                    # rgb/mask/depth/SCAIL pose passes, 832x480, 16 fps, 81 frames
