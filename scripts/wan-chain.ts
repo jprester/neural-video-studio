@@ -3,8 +3,8 @@
 //   COMFY_TOKEN=... yarn -s tsx scripts/wan-chain.ts shots/NAME.wan.json --server URL [--from N] [--to N]
 // Plan: { "name", "start": image under the media root, "subject", "style",
 //   "frames" (4n+1), "width", "height", "seed", "segments": [prompt, ...] }.
-// Segments already rendered are kept (delete one to redo it); --from N redoes
-// from segment N on. Writes productions/NAME/segNN.mp4, segNN-last.png and
+// Segments already rendered are kept (delete one to redo it, and the ones after
+// it); --from N redoes N and every later segment. Writes productions/NAME/segNN.mp4, segNN-last.png and
 // final.mp4 + cuts.txt (segment joins) for post.sh.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,17 +24,16 @@ if ((plan.frames - 1) % 4) throw new Error("frames must be 4n+1");
 const dir = path.join(mediaRoot, "productions", plan.name);
 mkdirSync(dir, { recursive: true });
 const seg = (i: number) => path.join(dir, `seg${String(i + 1).padStart(2, "0")}`);
-const from = Number(opt("--from") ?? 1) - 1, to = Number(opt("--to") ?? plan.segments.length);
+// --from N redoes N and every later segment (each is chained to the one before).
+const redoFrom = opt("--from") ? Number(opt("--from")) - 1 : Infinity;
+const to = Number(opt("--to") ?? plan.segments.length);
 const comfy = comfyClient(server);
 const base = JSON.parse(readFileSync("workflows/wan21-i2v.api.json", "utf8")) as Workflow;
 const log = (m: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
 const ff = (...a: string[]) => execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-y", ...a]);
 
 for (let i = 0; i < to; i++) {
-  if (i < from || existsSync(`${seg(i)}.mp4`) && i !== from) {
-    if (!existsSync(`${seg(i)}.mp4`)) throw new Error(`segment ${i + 1} missing; run it first`);
-    continue;
-  }
+  if (i < redoFrom && existsSync(`${seg(i)}.mp4`)) continue;
   const start = i === 0 ? path.join(mediaRoot, plan.start) : `${seg(i - 1)}-last.png`;
   const image = await comfy.upload(start);
   const w = structuredClone(base) as any;
