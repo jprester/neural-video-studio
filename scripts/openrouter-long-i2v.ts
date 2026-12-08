@@ -41,10 +41,15 @@ if (!(cost <= maxUsd)) throw new Error("estimate exceeds --max-usd (or price unk
 const mediaRoot = path.resolve("../../videos/neural-video-studio");
 const plan = JSON.parse(await readFile(planPath, "utf8")) as {
   name: string; start: string; subject: string; style: string; segments: string[];
+  /** "shots": segments are separate camera shots with cuts (default: one continuous shot). */
+  editing?: "continuous" | "shots";
 };
 const step = seconds / plan.segments.length;
 const beats = plan.segments.map((s, i) => `(${Math.round(i * step)}s) ${s}`).join(" ");
-const prompt = `${plan.subject} One continuous shot, no cuts. ${beats} ${plan.style}`;
+const editing = plan.editing === "shots"
+  ? `A multi-shot sequence of ${plan.segments.length} shots with hard cuts, the same characters and outfits in every shot.`
+  : "One continuous shot, no cuts.";
+const prompt = `${plan.subject} ${editing} ${beats} ${plan.style}`;
 
 const outDir = path.join(mediaRoot, "productions", plan.name, "hosted");
 await mkdir(outDir, { recursive: true });
