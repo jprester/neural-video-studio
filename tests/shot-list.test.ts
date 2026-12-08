@@ -14,6 +14,7 @@ import {
   totalCutFrames,
   validateProduction,
   barSeconds,
+  hostedPrompt,
   type Production,
 } from "../src/timeline/shotList";
 
@@ -105,4 +106,32 @@ test("bars snap cuts to the nearest frame of each bar line, without drift", () =
 test("checked-in shot lists are valid", () => {
   for (const f of ["golden-hour-v1", "golden-hour-v2", "golden-hour-v3", "golden-hour-v4", "golden-hour-v5", "golden-hour-v6", "golden-hour-v7"])
     validateProduction(JSON.parse(readFileSync(`shots/${f}.json`, "utf8")) as Production);
+});
+
+test("extras pass to the previs and name cast members left to right in the hosted prompt", () => {
+  const p = validateProduction({
+    ...base, fps: 24, cast: ["emma", "maya", "scarlett"],
+    shots: [{ id: "t", motion: "m.bvh", duration: 2, action: "sways", speed: 1.1,
+      extras: [{ x: 1.2 }, { x: -1.2, z: -0.4, motion: "n.bvh" }] }],
+  });
+  const shot = p.shots[0]!;
+  const args = shotExportArgs(p, shot, 48);
+  assert.equal(args[args.indexOf("--frames") + 1], "48");
+  assert.deepEqual(JSON.parse(args[args.indexOf("--extras") + 1]!), [
+    { animation: "m.bvh", x: 1.2, z: 0, animationStart: 0, animationSpeed: 1.1 },
+    { animation: "n.bvh", x: -1.2, z: -0.4, animationStart: 0, animationSpeed: 1.1 },
+  ]);
+  const prompt = hostedPrompt(p, shot, { emma: "red leotard", maya: "mustard skirt", scarlett: "striped one-piece" });
+  assert.match(prompt, /3 red mannequins/);
+  assert.match(prompt, /the center one is the woman from Image 1 \(red leotard\)/);
+  assert.match(prompt, /the right one is the woman from Image 2 \(mustard skirt\)/);
+  assert.match(prompt, /the left one is the woman from Image 3 \(striped one-piece\)/);
+  assert.match(prompt, /Action: sways\./);
+});
+
+test("extras need enough cast members", () => {
+  assert.throws(
+    () => validateProduction({ ...base, cast: ["emma"], shots: [{ id: "t", motion: "m.bvh", duration: 2, action: "a", extras: [{ x: 1 }] }] }),
+    /1 extras need 2 cast members/,
+  );
 });

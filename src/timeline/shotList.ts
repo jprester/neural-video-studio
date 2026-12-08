@@ -70,6 +70,19 @@ export interface Shot {
   renderer?: "scail" | "i2v";
   /** i2v start frame, a path under the media root. */
   startImage?: string;
+  /** Backup dancers beside the main performer (hosted renders): cast[1], cast[2], …
+   * in order. Each dances the shot's motion unless given its own. */
+  extras?: Extra[];
+}
+export interface Extra {
+  /** Metres from the main performer: + = screen right. */
+  x: number;
+  /** Metres toward the camera (negative = behind). */
+  z?: number;
+  /** A .bvh under the asset root; defaults to the shot's. */
+  motion?: string;
+  start?: number;
+  speed?: number;
 }
 export interface Production {
   title: string;
@@ -99,6 +112,12 @@ export interface Production {
   /** Backdrop/lighting sentence shared by every shot. */
   scene: string;
   seed?: number;
+  /** Hosted renders (scripts/hosted-render.ts): character ids from
+   * characters.json under `castRoot`. cast[0] is the main performer, the rest
+   * play each shot's extras in order. */
+  cast?: string[];
+  /** Folder of character sheets and characters.json, under the asset root. */
+  castRoot?: string;
   shots: Shot[];
 }
 
@@ -195,6 +214,12 @@ export function validateProduction(input: Production) {
     if (!s.action) errors.push(`${s.id}: action is required`);
     if (s.facePass && ((s.framing ?? "full") !== "full" || s.renderer === "i2v"))
       errors.push(`${s.id}: facePass is for full-body SCAIL shots`);
+    for (const e of s.extras ?? []) {
+      if (!Number.isFinite(e.x)) errors.push(`${s.id}: each extra needs an x position`);
+      if (!(e.motion ?? s.motion)?.endsWith(".bvh")) errors.push(`${s.id}: extras need .bvh motion`);
+    }
+    if (s.extras?.length && (p.cast?.length ?? 0) < 1 + s.extras.length)
+      errors.push(`${s.id}: ${s.extras.length} extras need ${1 + s.extras.length} cast members`);
   }
   if (errors.length) throw new Error(`Invalid production "${p.title}":\n- ${errors.join("\n- ")}`);
   return p;
@@ -259,8 +284,18 @@ export function shotRenderOptions(
   };
 }
 export const smoothFor = (shot: Shot) => shot.smooth ?? (shot.framing === "closeup" ? 0.15 : 0);
-/** The same options as export-passes CLI flags. */
-export function shotExportArgs(p: Production, shot: Shot) {
+/** Extras as export-passes `--extras` entries (inheriting the shot's motion). */
+export const shotExtras = (shot: Shot) =>
+  (shot.extras ?? []).map((e) => ({
+    animation: e.motion ?? shot.motion,
+    x: e.x,
+    z: e.z ?? 0,
+    animationStart: e.start ?? shot.start ?? 0,
+    animationSpeed: e.speed ?? shot.speed ?? 1,
+  }));
+/** The same options as export-passes CLI flags. `frames` overrides the
+ * chunked render length (hosted renders take exactly the cut). */
+export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(shot, p.fps)) {
   return [
     "--mode", "native",
     "--character", shot.character ?? p.character,
@@ -268,7 +303,7 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--width", String(p.width),
     "--height", String(p.height),
     "--fps", String(p.fps),
-    "--frames", String(renderFrames(shot, p.fps)),
+    "--frames", String(frames),
     "--camera", shot.camera ?? "static",
     "--orbit-degrees", String(shot.orbitDegrees ?? 30),
     "--framing", shot.framing ?? "full",
@@ -281,7 +316,45 @@ export function shotExportArgs(p: Production, shot: Shot) {
     "--amplitude", String(shot.amplitude ?? 1),
     ...(shot.handContact ? ["--hand-contact", "true"] : []),
     "--animation-smooth", String(smoothFor(shot)),
+    ...(shot.extras?.length ? ["--extras", JSON.stringify(shotExtras(shot))] : []),
   ];
+}
+
+/** Left-to-right place names for a line of n performers. */
+function placeNames(n: number) {
+  if (n === 2) return ["left", "right"];
+  if (n === 3) return ["left", "center", "right"];
+  return Array.from({ length: n }, (_, i) => `${i + 1}${["st", "nd", "rd"][i] ?? "th"} from the left`);
+}
+/** Edit prompt for a hosted video-to-video render: Video 1 is the shot's previs,
+ * Image k is cast[k-1]'s character sheet (looks: character id → description). */
+export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, string>) {
+  const cast = p.cast ?? [];
+  const people = [{ id: cast[0]!, x: 0 }, ...(shot.extras ?? []).map((e, i) => ({ id: cast[i + 1]!, x: e.x }))];
+  const order = [...people].sort((a, b) => a.x - b.x);
+  const places = placeNames(people.length);
+  const n = people.length;
+  const framing =
+    shot.framing === "closeup" ? "a chest-up close-up" : shot.framing === "medium" ? "a waist-up medium shot" : "a full-body shot";
+  const camera = shot.camera === "orbit" ? ", the camera slowly orbiting around them" : ", static camera";
+  const who = people
+    .map((person, k) => {
+      const look = looks[person.id];
+      if (!look) throw new Error(`no look for cast member ${person.id}`);
+      const place = n === 1 ? "" : `the ${places[order.indexOf(person)]} one is `;
+      return `${place}the woman from Image ${k + 1} (${look})`;
+    })
+    .join(", ");
+  const figures = n === 1 ? "a red mannequin" : `${n} red mannequins`;
+  return [
+    `Video 1 is a 3D animation preview: ${framing} of ${figures} dancing${camera}.`,
+    `Keep the body motion, timing, poses, positions, framing and camera of Video 1 exactly.`,
+    `Turn ${n === 1 ? "the mannequin into a real woman" : "the mannequins into real women"}: ${who}.`,
+    `Keep each face, hair and outfit exactly as in ${n === 1 ? "the image" : "their image"}, natural sharp faces.`,
+    `Action: ${shot.action}.`,
+    `Setting: ${shot.scene ?? p.scene}`,
+    `Photorealistic, natural lighting, smooth motion.`,
+  ].join(" ");
 }
 
 /** GPU time per chunk on a fast RTX PRO 6000 host (6-step SCAIL-2), sessions
