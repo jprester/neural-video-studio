@@ -1,0 +1,60 @@
+{
+  "fps": 16,
+  "width": 1280,
+  "height": 704,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "A young woman with wavy blonde hair in a high ponytail and a white terry headband, wearing a red high-cut leotard with white piping and white high-top sneakers",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png",
+      "side": "benchmark-v1/staging/blonde_side.png",
+      "back": "benchmark-v1/staging/blonde_back.png",
+      "closeup": "benchmark-v1/staging/blonde_closeup.png"
+    }
+  },
+  "scene": "plain light gray studio backdrop, soft even lighting.",
+  "seed": 1,
+  "title": "Face pass test: waist-up SCAIL renders of v8 full-body shots, composited onto the full-body faces",
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 23.829,
+    "beatsPerBar": 4
+  },
+  "shots": [
+    {
+      "id": "s04-jumping-jacks",
+      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
+      "start": 0.1,
+      "speed": 1.125,
+      "bars": 2,
+      "duration": 0,
+      "action": "does fast jumping jacks with full overhead claps, beaming at the camera",
+      "framing": "medium"
+    },
+    {
+      "id": "s07-skater-hops",
+      "motion": "animations/generated/kling-skater-hops-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "seed": 14,
+      "action": "leaps side to side in skater hops with sweeping arms, playful grin",
+      "framing": "medium"
+    },
+    {
+      "id": "s11-front-kicks",
+      "motion": "animations/generated/kling-front-kicks-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "seed": 22,
+      "action": "does alternating front kicks with swinging arms, fierce and energetic",
+      "framing": "medium"
+    }
+  ]
+}
