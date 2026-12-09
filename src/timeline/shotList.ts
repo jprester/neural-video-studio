@@ -83,6 +83,10 @@ export interface Shot {
   /** Backup dancers beside the main performer (hosted renders): cast[1], cast[2], …
    * in order. Each dances the shot's motion unless given its own. */
   extras?: Extra[];
+  /** This shot's cast (character ids), overriding the production's: the
+   * first plays the main performer, the rest the extras, e.g. ["scarlett"]
+   * for her solo close-up. */
+  cast?: string[];
 }
 export interface Extra {
   /** Metres from the main performer: + = screen right. */
@@ -239,7 +243,8 @@ export function validateProduction(input: Production) {
       if (!Number.isFinite(e.x)) errors.push(`${s.id}: each extra needs an x position`);
       if (!(e.motion ?? s.motion)?.endsWith(".bvh")) errors.push(`${s.id}: extras need .bvh motion`);
     }
-    if (s.extras?.length && (p.cast?.length ?? 0) < 1 + s.extras.length)
+    const cast = s.cast ?? p.cast ?? [];
+    if (s.extras?.length && cast.length < 1 + s.extras.length)
       errors.push(`${s.id}: ${s.extras.length} extras need ${1 + s.extras.length} cast members`);
   }
   if (errors.length) throw new Error(`Invalid production "${p.title}":\n- ${errors.join("\n- ")}`);
@@ -349,6 +354,9 @@ export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(
   ];
 }
 
+/** The characters in a shot: main performer first, then one per extra. */
+export const shotCast = (p: Production, shot: Shot) =>
+  (shot.cast ?? p.cast ?? []).slice(0, 1 + (shot.extras?.length ?? 0));
 /** Left-to-right place names for a line of n performers. */
 function placeNames(n: number) {
   if (n === 2) return ["left", "right"];
@@ -358,7 +366,7 @@ function placeNames(n: number) {
 /** Edit prompt for a hosted video-to-video render: Video 1 is the shot's previs,
  * Image k is cast[k-1]'s character sheet (looks: character id → description). */
 export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, string>) {
-  const cast = p.cast ?? [];
+  const cast = shotCast(p, shot);
   const people = [{ id: cast[0]!, x: 0 }, ...(shot.extras ?? []).map((e, i) => ({ id: cast[i + 1]!, x: e.x }))];
   const order = [...people].sort((a, b) => a.x - b.x);
   const places = placeNames(people.length);

@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import {
   cutFrames,
   hostedPrompt,
+  shotCast,
   shotExportArgs,
   validateProduction,
   type Production,
@@ -91,7 +92,7 @@ for (const shot of production.shots) {
     if (r.status !== 0) throw new Error(`${shot.id}: previs export failed\n${r.stdout}`);
     previs = path.join(r.stdout.trim().split("\n").pop()!, "rgb", "rgb.mp4");
   }
-  const cast = production.cast.slice(0, 1 + (shot.extras?.length ?? 0));
+  const cast = shotCast(production, shot);
   const prompt = hostedPrompt(production, shot, looks);
   const refs = [...cast.map(sheet), ...(production.look ? [path.join(mediaRoot, production.look)] : [])];
   if (production.look && !existsSync(refs.at(-1)!)) throw new Error(`missing look image ${production.look}`);
@@ -133,7 +134,7 @@ if (storyboard) {
         startFrame: at,
         frames: s.frames,
         previs: s.previs,
-        cast: production.cast!.slice(0, 1 + (shot.extras?.length ?? 0)),
+        cast: shotCast(production, shot),
         prompt: s.prompt,
         usd: shotUsd(s),
       };
