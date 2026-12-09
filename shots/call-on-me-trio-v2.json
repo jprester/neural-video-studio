@@ -534,23 +534,23 @@
       "action": "she rests her hands on her knees catching her breath, then looks up at the camera and smiles"
     },
     {
-      "id": "s16-isabella-high-knees-slowmo-closeup",
-      "motion": "animations/generated/kling-high-knees-jog-1.bvh",
-      "start": 0.3,
-      "speed": 0.965,
+      "id": "s16-isabella-neck-roll-slowmo-closeup",
+      "motion": "animations/generated/kling-neck-roll-shrug-1.bvh",
+      "start": 0.6,
+      "speed": 1.0,
       "bars": 2,
       "duration": 0,
       "inPlace": true,
-      "handContact": true,
+      "handContact": false,
       "cast": [
         "isabella"
       ],
-      "slowmo": 0.5,
+      "framing": "closeup",
+      "slowmo": 0.7,
       "camera": "push",
-      "cameraAmount": 0.2,
+      "cameraAmount": 0.12,
       "lens": 85,
-      "action": "she jogs in place with high knees in smooth slow motion, hair floating, eyes on the camera",
-      "distance": 0.75
+      "action": "eyes closed, she slowly rolls her head in a full circle and lifts her shoulders, relaxed and serene, then opens her eyes toward the camera"
     },
     {
       "id": "s17-trio-jumping-jacks-wide-orbit",
