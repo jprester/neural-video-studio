@@ -254,7 +254,7 @@ if (partial) {
 const previsCut = path.join(out, "previs.mp4");
 ffmpeg([
   "-y", ...shots.flatMap((s) => ["-i", s.previs]),
-  "-filter_complex", `${shots.map((_, i) => `[${i}:v]scale=${width}:${height},setsar=1[p${i}]`).join(";")};${shots.map((_, i) => `[p${i}]`).join("")}concat=n=${shots.length}:v=1:a=0[out]`,
+  "-filter_complex", `${shots.map((s, i) => `[${i}:v]trim=end_frame=${s.frames},setpts=PTS-STARTPTS,scale=${width}:${height},setsar=1[p${i}]`).join(";")};${shots.map((_, i) => `[p${i}]`).join("")}concat=n=${shots.length}:v=1:a=0[out]`,
   "-map", "[out]", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", previsCut,
 ]);
 const compare = path.join(out, "final-vs-previs.mp4");
