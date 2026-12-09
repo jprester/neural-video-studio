@@ -406,7 +406,16 @@ export function bvhMotion(
         if (weight <= 0) continue;
         // Source positions are in source space; the frame mapping absorbs the
         // turn and scale because both frames are built in their own spaces.
-        const target = world(wristBone).lerp(mapPoint(hand, src, dst), weight);
+        // A hand at waist height grips the side of the hip. Extracted motion
+        // often has it drift half a hip width in front of the belly (depth is
+        // the weakest axis of monocular capture), which reads as a hand
+        // floating off the body; hands on the thighs (below the hips) keep
+        // their forward offset.
+        const mapped = mapPoint(hand, src, dst);
+        const local = mapped.clone().sub(dst.origin);
+        const height = local.dot(dst.y) / dst.width, forward = -local.dot(dst.z) / dst.width;
+        if (forward > 0) mapped.addScaledVector(dst.z, forward * dst.width * THREE.MathUtils.smoothstep(height, 0, 0.6));
+        const target = world(wristBone).lerp(mapped, weight);
         reach(shoulderBone, elbowBone, wristBone, target);
       }
     }
