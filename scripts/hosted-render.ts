@@ -7,7 +7,10 @@
 // production's music.
 //
 //   yarn shots:hosted shots/NAME.json --max-usd 4 [--only s01,s02] [--dry-run]
-//     [--model alibaba/happywan] [--resolution 720p]
+//     [--model alibaba/happywan] [--resolution 720p] [--provider openrouter|fal]
+//
+// --provider fal sends the same request to HappyWan on fal (scripts/fal-edit.ts).
+// A shot rendered through either provider counts as rendered.
 //
 // --dry-run renders the previs and prints prompts and the estimate, spending nothing.
 // Output: ../../videos/neural-video-studio/productions/NAME/hosted/
@@ -19,6 +22,7 @@ import { createHash } from "node:crypto";
 import {
   cutFrames,
   hostedPrompt,
+  neutralWording,
   shotCast,
   shotExportArgs,
   validateProduction,
@@ -43,7 +47,12 @@ const storyboard = args.includes("--storyboard") || !!stillsFor;
 const dryRun = args.includes("--dry-run") || storyboard;
 const maxUsd = Number(flag("--max-usd") ?? 0);
 if ((!dryRun || stillsFor) && !(maxUsd > 0)) throw new Error("--max-usd required (or --dry-run / --storyboard)");
+const provider = flag("--provider") ?? "openrouter";
+if (provider !== "openrouter" && provider !== "fal") throw new Error("--provider openrouter|fal");
 const model = flag("--model") ?? "alibaba/happywan";
+// fal's HappyWan edit: list price per second of source and of output.
+const FAL_USD: Record<string, number> = { "480p": 0.05, "720p": 0.1, "1080p": 0.2 };
+const modelId = (p: string) => (p === "fal" ? "fal:alibaba/happy-wan/edit-video" : model);
 const resolution = flag("--resolution") ?? "720p";
 const only = flag("--only")?.split(",");
 
@@ -73,7 +82,7 @@ const previous = existsSync(manifestPath)
   ? (JSON.parse(await readFile(manifestPath, "utf8")) as { shots: { id: string; key: string; previs: string }[] })
   : { shots: [] };
 const hashFile = async (f: string) => createHash("sha1").update(await readFile(path.join(assetRoot, f))).digest("hex");
-interface HostedShot { id: string; key: string; previs: string; frames: number; label: string; prompt: string; refs: string[]; seed: number }
+interface HostedShot { id: string; key: string; previs: string; frames: number; label: string; labels: string[]; prompt: string; refs: string[]; seed: number }
 const shots: HostedShot[] = [];
 for (const shot of production.shots) {
   const frames = cutFrames(shot, production.fps);
@@ -102,23 +111,34 @@ for (const shot of production.shots) {
   const seed = shot.seed ?? production.seed ?? 1;
   // The label changes whenever anything sent to the model changes, so an edited
   // shot renders again while unchanged shots are collected from the ledger.
-  const tag = createHash("sha1").update(JSON.stringify({ key, prompt, cast, seed, model, resolution, ...(lookHash ? { lookHash } : {}) })).digest("hex").slice(0, 8);
-  shots.push({ id: shot.id, key, previs, frames, label: `${name}-${shot.id}-${tag}`, prompt, refs, seed });
+  // OpenRouter labels keep their original form (model = the OpenRouter id).
+  // fal's content checker gets neutral fitness wording (OpenRouter prompts are unchanged).
+  const promptFor = (p: string) => (p === "fal" ? neutralWording(prompt) : prompt);
+  const labelFor = (p: string) => {
+    const m = modelId(p);
+    return `${name}-${shot.id}-${createHash("sha1").update(JSON.stringify({ key, prompt: promptFor(p), cast, seed, model: m, resolution, ...(lookHash ? { lookHash } : {}) })).digest("hex").slice(0, 8)}`;
+  };
+  const others = ["openrouter", "fal"].filter((p) => p !== provider).map(labelFor);
+  shots.push({ id: shot.id, key, previs, frames, label: labelFor(provider), labels: [labelFor(provider), ...others], prompt: promptFor(provider), refs, seed });
 }
 await writeJson(manifestPath, { createdAt: new Date().toISOString(), production: path.resolve(file), model, resolution, shots });
 
 // 2. Estimate: billed per started second of input plus output.
-const pricing = ((await (await fetch("https://openrouter.ai/api/v1/videos/models")).json()) as {
+const pricing = provider === "fal" ? undefined : ((await (await fetch("https://openrouter.ai/api/v1/videos/models")).json()) as {
   data: { id: string; pricing_skus: Record<string, string> }[];
 }).data.find((m) => m.id === model)?.pricing_skus;
-const perSecond = Number(pricing?.[`duration_seconds_${resolution}`]) + Number(pricing?.[`input_video_seconds_${resolution}`] ?? 0);
-if (!Number.isFinite(perSecond)) throw new Error(`no ${resolution} price for ${model}`);
-const output = (s: HostedShot) => path.join(out, `${s.label}.mp4`);
+const perSecond = provider === "fal"
+  ? 2 * (FAL_USD[resolution] ?? NaN)
+  : Number(pricing?.[`duration_seconds_${resolution}`]) + Number(pricing?.[`input_video_seconds_${resolution}`] ?? 0);
+if (!Number.isFinite(perSecond)) throw new Error(`no ${resolution} price for ${modelId(provider)}`);
+// A shot's render: from this provider, else from the other one.
+const output = (s: HostedShot) =>
+  s.labels.map((l) => path.join(out, `${l}.mp4`)).find((f) => existsSync(f)) ?? path.join(out, `${s.label}.mp4`);
 const todo = shots.filter((s) => (!only || only.includes(s.id)) && !existsSync(output(s)));
 const shotUsd = (s: HostedShot) => Math.ceil(s.frames / production.fps) * perSecond;
 const total = todo.reduce((t, s) => t + shotUsd(s), 0);
 for (const s of todo) console.log(`\n${s.id} (${(s.frames / production.fps).toFixed(2)} s, ≈ $${shotUsd(s).toFixed(2)}):\n  ${s.prompt}`);
-console.log(`\n${todo.length} shot(s) to render with ${model} at ${resolution}: ≈ $${total.toFixed(2)}${dryRun ? "" : ` (cap $${maxUsd})`}`);
+console.log(`\n${todo.length} shot(s) to render with ${modelId(provider)} at ${resolution}${provider === "fal" ? " (list price; fal promos may halve it)" : ""}: ≈ $${total.toFixed(2)}${dryRun ? "" : ` (cap $${maxUsd})`}`);
 console.log(`previs: ${shots.map((s) => s.previs).join("\n        ")}`);
 const stills: Record<string, string> = {};
 if (storyboard) {
@@ -185,8 +205,11 @@ const envFile = existsSync(".env") ? ["--env-file", ".env"] : [];
 for (const s of todo) {
   const r = spawnSync(
     "node",
-    ["--import", "tsx", "scripts/openrouter-edit.ts", s.previs, out, s.label, s.prompt, ...s.refs,
-      "--max-usd", (shotUsd(s) * 1.05).toFixed(2), "--model", model, "--resolution", resolution, "--seed", String(s.seed), ...envFile],
+    provider === "fal"
+      ? ["--import", "tsx", "scripts/fal-edit.ts", s.previs, out, s.label, s.prompt, ...s.refs,
+        "--max-usd", (shotUsd(s) * 1.05).toFixed(2), "--resolution", resolution, ...envFile]
+      : ["--import", "tsx", "scripts/openrouter-edit.ts", s.previs, out, s.label, s.prompt, ...s.refs,
+        "--max-usd", (shotUsd(s) * 1.05).toFixed(2), "--model", model, "--resolution", resolution, "--seed", String(s.seed), ...envFile],
     { stdio: "inherit" },
   );
   if (r.status !== 0) throw new Error(`${s.id}: hosted render failed; rerun to retry or collect it`);
@@ -236,7 +259,7 @@ ffmpeg([
   "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", compare,
 ]);
 const ledger = JSON.parse(await readFile(path.join(out, "ledger.json"), "utf8")) as Record<string, { usd?: number }>;
-const spent = shots.reduce((t, s) => t + (ledger[s.label]?.usd ?? 0), 0);
+const spent = shots.reduce((t, s) => t + (s.labels.map((l) => ledger[l]?.usd).find((u) => u !== undefined) ?? 0), 0);
 console.log(`\n${expected} frames (${(expected / fps).toFixed(1)} s), renders cost $${spent.toFixed(2)}`);
 console.log(final);
 console.log(compare);

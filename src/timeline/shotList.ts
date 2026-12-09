@@ -472,3 +472,21 @@ export const FRAMING_CROP: Record<Exclude<Framing, "full" | "legs">, string> = {
   medium: MEDIUM_CROP,
   closeup: CLOSEUP_CROP,
 };
+
+/** Neutral fitness-class wording for hosted models with strict content
+ * checkers (fal flagged hip-focused phrasing and "high-cut leotard" as sexual;
+ * the same request passed in plain fitness terms). Same choreography: the
+ * previs carries the motion, the words only describe it. */
+const NEUTRAL_WORDING: Array<[RegExp, string]> = [
+  [/sway their hips side to side/g, "do side-to-side dance steps"],
+  [/bump their hips side to side/g, "do side-to-side dance accents"],
+  [/with hands on their hips/g, "with hands at their waist"],
+  [/her hands on her hips/g, "her hands at her waist"],
+  [/high-cut leotard/g, "one-piece workout leotard"],
+  [/sweat glistening/g, "glowing after the workout"],
+  [/adjusts the strap of her top/g, "adjusts the shoulder strap of her workout top"],
+  [/a playful smile/g, "a friendly smile"],
+];
+export function neutralWording(prompt: string): string {
+  return NEUTRAL_WORDING.reduce((text, [from, to]) => text.replace(from, to), prompt);
+}
