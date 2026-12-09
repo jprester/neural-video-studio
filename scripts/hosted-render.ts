@@ -1,0 +1,171 @@
+// Render a production with a hosted video-to-video model instead of the GPU pod:
+// each shot's previs (exactly its cut length, with any extras) is restyled by
+// HappyWan's edit task on OpenRouter, with the cast's character sheets as image
+// references. Shots render one at a time; a shot whose previs, prompt and seed
+// are unchanged is never sent again. Outputs are retimed to their exact cut
+// length (HappyWan can return a few frames short) and cut on the beat with the
+// production's music.
+//
+//   yarn shots:hosted shots/NAME.json --max-usd 4 [--only s01,s02] [--dry-run]
+//     [--model alibaba/happywan] [--resolution 720p]
+//
+// --dry-run renders the previs and prints prompts and the estimate, spending nothing.
+// Output: ../../videos/neural-video-studio/productions/NAME/hosted/
+import path from "node:path";
+import { existsSync } from "node:fs";
+import { mkdir, readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  cutFrames,
+  hostedPrompt,
+  shotExportArgs,
+  validateProduction,
+  type Production,
+  type Shot,
+} from "../src/timeline/shotList";
+import { ffmpeg, probe, writeJson } from "./lib/media";
+import { addSoundtrack } from "./lib/music";
+
+const args = process.argv.slice(2);
+const flag = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const file = args[0];
+if (!file || file.startsWith("--")) throw new Error("usage: shots:hosted shots/NAME.json --max-usd N [--only ids] [--dry-run]");
+const dryRun = args.includes("--dry-run");
+const maxUsd = Number(flag("--max-usd") ?? 0);
+if (!dryRun && !(maxUsd > 0)) throw new Error("--max-usd required (or --dry-run)");
+const model = flag("--model") ?? "alibaba/happywan";
+const resolution = flag("--resolution") ?? "720p";
+const only = flag("--only")?.split(",");
+
+const production = validateProduction(JSON.parse(await readFile(file, "utf8")) as Production);
+if (production.fps < 24) throw new Error("hosted renders need fps >= 24 (HappyWan's input minimum)");
+if (!production.cast?.length) throw new Error("hosted renders need a cast");
+const name = path.basename(file, ".json");
+const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");
+const mediaRoot = path.resolve(process.env.MEDIA_ROOT || "../../videos/neural-video-studio");
+const out = path.join(mediaRoot, "productions", name, "hosted");
+await mkdir(out, { recursive: true });
+
+const castRoot = path.join(assetRoot, production.castRoot ?? "images/characters/gpt-image");
+const characters = (JSON.parse(await readFile(path.join(castRoot, "characters.json"), "utf8")) as {
+  characters: { id: string; sheet: string; look: string }[];
+}).characters;
+const looks = Object.fromEntries(characters.map((c) => [c.id, c.look]));
+const sheet = (id: string) => {
+  const c = characters.find((x) => x.id === id);
+  if (!c) throw new Error(`cast member ${id} is not in characters.json`);
+  return path.join(castRoot, c.sheet);
+};
+
+// 1. Previs per shot at exactly its cut length (cached by export arguments + motion content).
+const manifestPath = path.join(out, "hosted.json");
+const previous = existsSync(manifestPath)
+  ? (JSON.parse(await readFile(manifestPath, "utf8")) as { shots: { id: string; key: string; previs: string }[] })
+  : { shots: [] };
+const hashFile = async (f: string) => createHash("sha1").update(await readFile(path.join(assetRoot, f))).digest("hex");
+interface HostedShot { id: string; key: string; previs: string; frames: number; label: string; prompt: string; refs: string[]; seed: number }
+const shots: HostedShot[] = [];
+for (const shot of production.shots) {
+  const frames = cutFrames(shot, production.fps);
+  const exportArgs = shotExportArgs(production, shot, frames);
+  const motions = [shot.motion, ...(shot.extras ?? []).map((e) => e.motion ?? shot.motion)];
+  const key = JSON.stringify({ exportArgs, motions: await Promise.all(motions.map(hashFile)) });
+  const cached = previous.shots.find((s) => s.id === shot.id && s.key === key && existsSync(s.previs));
+  let previs: string;
+  if (cached) previs = cached.previs;
+  else {
+    console.log(`${shot.id}: rendering previs (${frames} frames)`);
+    const r = spawnSync(
+      "yarn",
+      ["-s", "tsx", "scripts/export-passes.ts", ...exportArgs, "--passes", "rgb", "--label", `${name}-${shot.id}`,
+        "--output", path.join(out, "passes")],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+    );
+    if (r.status !== 0) throw new Error(`${shot.id}: previs export failed\n${r.stdout}`);
+    previs = path.join(r.stdout.trim().split("\n").pop()!, "rgb", "rgb.mp4");
+  }
+  const cast = production.cast.slice(0, 1 + (shot.extras?.length ?? 0));
+  const prompt = hostedPrompt(production, shot, looks);
+  const refs = cast.map(sheet);
+  const seed = shot.seed ?? production.seed ?? 1;
+  // The label changes whenever anything sent to the model changes, so an edited
+  // shot renders again while unchanged shots are collected from the ledger.
+  const tag = createHash("sha1").update(JSON.stringify({ key, prompt, cast, seed, model, resolution })).digest("hex").slice(0, 8);
+  shots.push({ id: shot.id, key, previs, frames, label: `${name}-${shot.id}-${tag}`, prompt, refs, seed });
+}
+await writeJson(manifestPath, { createdAt: new Date().toISOString(), production: path.resolve(file), model, resolution, shots });
+
+// 2. Estimate: billed per started second of input plus output.
+const pricing = ((await (await fetch("https://openrouter.ai/api/v1/videos/models")).json()) as {
+  data: { id: string; pricing_skus: Record<string, string> }[];
+}).data.find((m) => m.id === model)?.pricing_skus;
+const perSecond = Number(pricing?.[`duration_seconds_${resolution}`]) + Number(pricing?.[`input_video_seconds_${resolution}`] ?? 0);
+if (!Number.isFinite(perSecond)) throw new Error(`no ${resolution} price for ${model}`);
+const output = (s: HostedShot) => path.join(out, `${s.label}.mp4`);
+const todo = shots.filter((s) => (!only || only.includes(s.id)) && !existsSync(output(s)));
+const shotUsd = (s: HostedShot) => Math.ceil(s.frames / production.fps) * perSecond;
+const total = todo.reduce((t, s) => t + shotUsd(s), 0);
+for (const s of todo) console.log(`\n${s.id} (${(s.frames / production.fps).toFixed(2)} s, ≈ $${shotUsd(s).toFixed(2)}):\n  ${s.prompt}`);
+console.log(`\n${todo.length} shot(s) to render with ${model} at ${resolution}: ≈ $${total.toFixed(2)}${dryRun ? "" : ` (cap $${maxUsd})`}`);
+console.log(`previs: ${shots.map((s) => s.previs).join("\n        ")}`);
+if (dryRun) process.exit(0);
+if (total > maxUsd) throw new Error(`estimate $${total.toFixed(2)} exceeds --max-usd ${maxUsd}`);
+
+// 3. Render one shot at a time (openrouter-edit keeps the ledger and collects
+// a job that was already submitted).
+const envFile = existsSync(".env") ? ["--env-file", ".env"] : [];
+for (const s of todo) {
+  const r = spawnSync(
+    "node",
+    ["--import", "tsx", "scripts/openrouter-edit.ts", s.previs, out, s.label, s.prompt, ...s.refs,
+      "--max-usd", (shotUsd(s) * 1.05).toFixed(2), "--model", model, "--resolution", resolution, "--seed", String(s.seed), ...envFile],
+    { stdio: "inherit" },
+  );
+  if (r.status !== 0) throw new Error(`${s.id}: hosted render failed; rerun to retry or collect it`);
+}
+
+// 4. Assemble once every shot has a render: retime each to its exact cut length.
+const missing = shots.filter((s) => !existsSync(output(s)));
+if (missing.length) {
+  console.log(`\nnot assembled: no render yet for ${missing.map((s) => s.id).join(", ")}`);
+  process.exit(0);
+}
+const { width, height } = probe(output(shots[0]!));
+const fps = production.fps;
+const filters = shots.map((s, i) => {
+  const got = probe(output(s)).frames ?? s.frames;
+  // Stretch the clip over its slot, then pin the exact frame count.
+  return `[${i}:v]setpts=N*${s.frames / got}/(${fps}*TB),fps=${fps}:round=near,scale=${width}:${height},` +
+    `tpad=stop_mode=clone:stop=${s.frames},trim=end_frame=${s.frames},setpts=PTS-STARTPTS[v${i}]`;
+});
+const expected = shots.reduce((t, s) => t + s.frames, 0);
+const final = path.join(out, "final.mp4");
+ffmpeg([
+  "-y", ...shots.flatMap((s) => ["-i", output(s)]),
+  "-filter_complex", `${filters.join(";")};${shots.map((_, i) => `[v${i}]`).join("")}concat=n=${shots.length}:v=1:a=0[out]`,
+  "-map", "[out]", "-r", String(fps), "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", final,
+]);
+const got = probe(final).frames;
+if (got !== expected) throw new Error(`final.mp4 has ${got} frames, expected ${expected}`);
+await addSoundtrack(final, production, expected);
+const previsCut = path.join(out, "previs.mp4");
+ffmpeg([
+  "-y", ...shots.flatMap((s) => ["-i", s.previs]),
+  "-filter_complex", `${shots.map((_, i) => `[${i}:v]scale=${width}:${height},setsar=1[p${i}]`).join(";")};${shots.map((_, i) => `[p${i}]`).join("")}concat=n=${shots.length}:v=1:a=0[out]`,
+  "-map", "[out]", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", previsCut,
+]);
+const compare = path.join(out, "final-vs-previs.mp4");
+ffmpeg([
+  "-y", "-i", previsCut, "-i", final,
+  "-filter_complex", "[0:v][1:v]vstack=2[v]", "-map", "[v]", "-map", "1:a?", "-c:a", "copy",
+  "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", compare,
+]);
+const ledger = JSON.parse(await readFile(path.join(out, "ledger.json"), "utf8")) as Record<string, { usd?: number }>;
+const spent = shots.reduce((t, s) => t + (ledger[s.label]?.usd ?? 0), 0);
+console.log(`\n${expected} frames (${(expected / fps).toFixed(1)} s), renders cost $${spent.toFixed(2)}`);
+console.log(final);
+console.log(compare);
