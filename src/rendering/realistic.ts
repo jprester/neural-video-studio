@@ -42,7 +42,10 @@ export interface ReferenceOptions {
   /** "full" (default) frames the whole motion envelope; "medium" frames the
    * upper body (aim at the chest from 42% of the full distance, camera raised
    * to about eye level). */
-  framing?: "full" | "medium" | "closeup";
+  framing?: "full" | "medium" | "closeup" | "legs";
+  /** Camera height above the floor in metres, keeping its horizontal distance
+   * (e.g. 0.4 for a low angle that shows squat depth). Legs framing: 0.35. */
+  cameraHeight?: number;
   /** Camera tilt above the horizon, degrees (looks down at the subject). */
   elevation?: number;
   /** Turn the camera around the performer (degrees, + = toward her right). */
@@ -216,14 +219,18 @@ export async function createRealisticRenderer(
   }
   const medium = options.framing === "medium" || options.framing === "closeup";
   const closeup = options.framing === "closeup";
+  // Legs: a low camera close on legs and feet (legwork), aimed at the shins.
+  const legs = options.framing === "legs";
   // Close-ups aim at the upper chest and come about half as close again.
   const aim = medium
     ? center.clone().add(new THREE.Vector3(0, size.y * (closeup ? 0.33 : 0.3), 0))
-    : center.clone();
+    : legs
+      ? center.clone().add(new THREE.Vector3(0, -size.y * 0.22, 0))
+      : center.clone();
   const baseOffset = camera.position
     .clone()
     .sub(center)
-    .multiplyScalar(closeup ? 0.3 : medium ? 0.42 : 1);
+    .multiplyScalar(closeup ? 0.3 : medium ? 0.42 : legs ? 0.5 : 1);
   // Medium shots: camera near eye level, tilted down to the chest. A level
   // camera at chest height looks up at the face, which reads as a downcast
   // gaze in neural renders.
@@ -239,13 +246,15 @@ export async function createRealisticRenderer(
   // (a pure side view let SCAIL swap the kneeling leg, session 7).
   if (options.azimuth)
     baseOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(options.azimuth));
+  const height = options.cameraHeight ?? (legs ? 0.35 : undefined);
+  if (height !== undefined) baseOffset.y = height - aim.y;
   camera.position.copy(aim).add(baseOffset);
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);
   const duration = options.frames / options.fps;
   // Push-ins rise toward the faces: to a medium shot's aim from a full shot,
   // a little further up from a medium one.
-  const lift = new THREE.Vector3(0, size.y * (closeup ? 0.03 : medium ? 0.08 : 0.3), 0);
+  const lift = new THREE.Vector3(0, legs ? 0 : size.y * (closeup ? 0.03 : medium ? 0.08 : 0.3), 0);
   const move: CameraMove = {
     path: options.cameraPath ?? "static",
     amount: options.cameraAmount ?? (options.cameraPath === "orbit" ? (options.orbitDegrees ?? 30) : undefined),
@@ -269,7 +278,7 @@ export async function createRealisticRenderer(
   // performer into the darkest few percent, so they use the envelope's
   // closest point instead.
   const depthPass = depthMaterial(
-    medium
+    medium || legs
       ? Math.max(0.1, bounds.distanceToPoint(camera.position) * 0.9)
       : Math.max(0.1, toCamera - size.z * 2),
     toCamera + 12,

@@ -21,6 +21,7 @@ const defaults: Record<string, string> = {
   "--camera-from": "0",
   "--camera-to": "1",
   "--lens": "",
+  "--camera-height": "",
   "--framing": "full",
   "--animation-start": "0",
   "--animation-speed": "1",
@@ -66,8 +67,8 @@ const [width, height, fps, frames, bpm] = [
 ].map(num) as [number, number, number, number, number];
 if (!["native", "procedural"].includes(mode)) throw new Error("Bad --mode");
 if (!(cameraPath in DEFAULT_AMOUNT)) throw new Error("Bad --camera");
-const framing = get("--framing") as "full" | "medium" | "closeup";
-if (!["full", "medium", "closeup"].includes(framing)) throw new Error("Bad --framing");
+const framing = get("--framing") as "full" | "medium" | "closeup" | "legs";
+if (!["full", "medium", "closeup", "legs"].includes(framing)) throw new Error("Bad --framing");
 if (!passes.every((p) => passNames.includes(p)))
   throw new Error(`--passes must be from ${passNames.join(",")}`);
 if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n % 16 === 0))
@@ -127,6 +128,7 @@ try {
     cameraFrom: num("--camera-from"),
     cameraTo: num("--camera-to"),
     ...(get("--lens") ? { lens: num("--lens") } : {}),
+    ...(get("--camera-height") ? { cameraHeight: num("--camera-height") } : {}),
     framing,
     animationStart: num("--animation-start"),
     animationSpeed: num("--animation-speed"),

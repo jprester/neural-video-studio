@@ -7,6 +7,8 @@ export function createStudio() {
   box(16, 0.12, 12, 0, -0.06, 3, '#c2b49b');
   box(16, 3.8, 0.15, 0, 1.9, -3, '#d7dfdc');
   box(0.15, 3.8, 12, -8, 1.9, 3, '#b7c8c9'); box(0.15, 3.8, 12, 8, 1.9, 3, '#b7c8c9');
+  // Front wall (behind the camera in front views), for shots from behind.
+  box(16, 3.8, 0.15, 0, 1.9, 9, '#cfd8d6');
   box(16, 0.1, 0.12, 0, 0.12, -2.89, '#80999b');
   for (let x = -6; x <= 6; x += 2) { box(1.45, 1.85, 0.05, x, 2.35, -2.90, '#526d77'); box(1.3, 1.7, 0.06, x, 2.35, -2.85, '#c6e7ed'); box(0.045, 1.7, 0.07, x, 2.35, -2.8, '#f1f0e5'); }
   for (let x = -8; x <= 8; x += 0.5) box(0.012, 0.002, 12, x, 0.002, 3, '#a99e87');

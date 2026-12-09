@@ -12,7 +12,8 @@ export const CHUNK_STEP = CHUNK_FRAMES - CHUNK_OVERLAP;
 
 export type ViewName = "front" | "side" | "back" | "closeup";
 /** full: whole motion envelope; medium: waist-up; closeup: chest-up. */
-export type Framing = "full" | "medium" | "closeup";
+/** legs: low camera close on legs and feet (hosted renders). */
+export type Framing = "full" | "medium" | "closeup" | "legs";
 export interface Shot {
   id: string;
   /** Asset path under the asset root, e.g. animations/cmu/14_06.bvh. */
@@ -38,6 +39,11 @@ export interface Shot {
   cameraTo?: number;
   /** Full-frame focal length in mm: 24 wide, ~42 default, 85+ telephoto. */
   lens?: number;
+  /** Camera height above the floor in metres (low angles), e.g. 0.4. */
+  cameraHeight?: number;
+  /** Slow motion: the motion plays at this fraction of its speed (e.g. 0.5)
+   * and hosted prompts ask for slow motion; the shot keeps its length. */
+  slowmo?: number;
   inPlace?: boolean;
   /** Rig for this shot, overriding the production's `character`, e.g. a
    * realistic head for close-ups (SCAIL reads the rendered previs). */
@@ -301,9 +307,10 @@ export function shotRenderOptions(
     cameraFrom: shot.cameraFrom ?? 0,
     cameraTo: shot.cameraTo ?? 1,
     ...(shot.lens ? { lens: shot.lens } : {}),
+    ...(shot.cameraHeight !== undefined ? { cameraHeight: shot.cameraHeight } : {}),
     framing: shot.framing ?? "full",
     animationStart: shot.start ?? 0,
-    animationSpeed: shot.speed ?? 1,
+    animationSpeed: (shot.speed ?? 1) * (shot.slowmo ?? 1),
     inPlace: shot.inPlace ?? false,
     elevation: shot.elevation ?? 0,
     azimuth: shot.azimuth ?? 0,
@@ -321,7 +328,7 @@ export const shotExtras = (shot: Shot) =>
     x: e.x,
     z: e.z ?? 0,
     animationStart: e.start ?? shot.start ?? 0,
-    animationSpeed: e.speed ?? shot.speed ?? 1,
+    animationSpeed: (e.speed ?? shot.speed ?? 1) * (shot.slowmo ?? 1),
   }));
 /** The same options as export-passes CLI flags. `frames` overrides the
  * chunked render length (hosted renders take exactly the cut). */
@@ -340,9 +347,10 @@ export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(
     ...(shot.cameraFrom ? ["--camera-from", String(shot.cameraFrom)] : []),
     ...(shot.cameraTo !== undefined && shot.cameraTo !== 1 ? ["--camera-to", String(shot.cameraTo)] : []),
     ...(shot.lens ? ["--lens", String(shot.lens)] : []),
+    ...(shot.cameraHeight !== undefined ? ["--camera-height", String(shot.cameraHeight)] : []),
     "--framing", shot.framing ?? "full",
     "--animation-start", String(shot.start ?? 0),
-    "--animation-speed", String(shot.speed ?? 1),
+    "--animation-speed", String((shot.speed ?? 1) * (shot.slowmo ?? 1)),
     "--in-place", String(shot.inPlace ?? false),
     "--elevation", String(shot.elevation ?? 0),
     "--azimuth", String(shot.azimuth ?? 0),
@@ -374,8 +382,20 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
   const order = [...people].sort((a, b) => a.x - b.x);
   const places = placeNames(people.length);
   const n = people.length;
+  const az = Math.abs(shot.azimuth ?? 0);
+  const view = az >= 150 ? " seen from behind" : az >= 20 ? " from a three-quarter angle" : "";
+  const low = shot.cameraHeight !== undefined && shot.cameraHeight < 0.8 ? " from a low camera" : "";
   const framing =
-    shot.framing === "closeup" ? "a chest-up close-up" : shot.framing === "medium" ? "a waist-up medium shot" : "a full-body shot";
+    (shot.framing === "closeup"
+      ? "a chest-up close-up"
+      : shot.framing === "medium"
+        ? "a waist-up medium shot"
+        : shot.framing === "legs"
+          ? "a low-angle close shot of the legs and feet, from knee height"
+          : "a full-body shot") +
+    view +
+    low +
+    (shot.slowmo ? ", in smooth slow motion" : "");
   const camera = `, ${describeCamera(
     {
       path: shot.camera ?? "static",
@@ -445,7 +465,7 @@ export const FRAMED_VIEWS: ViewName[] = ["front", "side", "back"];
 export const MEDIUM_CROP = "crop=iw*0.55:ih*0.55:(iw-iw*0.55)/2:0";
 /** Chest-up crop: top 36% of the frame, centred. */
 export const CLOSEUP_CROP = "crop=iw*0.36:ih*0.36:(iw-iw*0.36)/2:0";
-export const FRAMING_CROP: Record<Exclude<Framing, "full">, string> = {
+export const FRAMING_CROP: Record<Exclude<Framing, "full" | "legs">, string> = {
   medium: MEDIUM_CROP,
   closeup: CLOSEUP_CROP,
 };
