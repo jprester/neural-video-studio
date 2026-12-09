@@ -63,6 +63,9 @@ export interface Shot {
    * body: retargeting by direction loses contact on rigs with other
    * proportions (hands on hips floated off, session 12). */
   handContact?: boolean;
+  /** Bump to render the shot's previs and hosted video again after a change
+   * the cache key can't see, such as a fix to the rig or retargeting code. */
+  revision?: number;
   /** Motion smoothing window in seconds (default: 0.15 for close-ups, where
    * extraction jitter shows, else 0). */
   smooth?: number;

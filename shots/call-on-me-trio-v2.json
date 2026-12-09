@@ -275,6 +275,7 @@
     },
     {
       "id": "s08-trio-side-lunges-wide-orbit",
+      "revision": 2,
       "motion": "animations/generated/kling-side-lunges-1.bvh",
       "start": 0.15,
       "speed": 1.158,
