@@ -112,6 +112,7 @@ try {
   await page.setViewportSize({ width, height });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.text().startsWith("DBG")) console.log(m.text()); });
   await page.goto(session.url + "capture.html");
   await page.waitForFunction(() => !!window.reference);
   const options: ReferenceOptions = {

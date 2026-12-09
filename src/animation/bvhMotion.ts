@@ -175,24 +175,46 @@ function reach(shoulder: THREE.Bone, elbow: THREE.Bone, wrist: THREE.Bone, targe
 /** Relaxed finger curl (radians) per knuckle; extracted motion has no hands,
  * and straight rest-pose fingers read as a stiff paddle. */
 const CURL = [0.2, 0.3, 0.2];
-const THUMB_CURL = [0.05, 0.1, 0.1];
+const THUMB_CURL = [0.05, 0.15, 0.15];
+/** Share of the rest-pose thumb-to-finger angle the thumb swings in by. */
+const THUMB_TUCK = 0.7;
 
 /** For every finger bone, the local axis that curls it toward the palm. Rigs
  * rest in a T-pose with palms down, so the palm faces world -y at rest. */
 function fingerCurls(group: THREE.Object3D) {
+  // Mixamo FBX rigs carry a zero-length duplicate of each finger joint as its
+  // first child; the next joint is the child bone with another name.
+  const next = (o: THREE.Object3D) => o.children.find((c) => c instanceof THREE.Bone && c.name !== o.name);
   const curls: Array<{ bone: THREE.Bone; rotation: THREE.Quaternion }> = [];
   group.updateMatrixWorld(true);
   group.traverse((o) => {
     const m = o instanceof THREE.Bone && /Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/.exec(o.name);
     if (!m) return;
-    const child = o.children.find((c) => c instanceof THREE.Bone);
+    const child = next(o);
     if (!child) return;
     const dir = world(child).sub(world(o)).normalize();
     const axis = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, -1, 0));
     if (axis.lengthSq() < 1e-6) return;
     axis.normalize().applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert());
     const angle = (m[1] === "Thumb" ? THUMB_CURL : CURL)[Number(m[2]) - 1]!;
-    curls.push({ bone: o, rotation: new THREE.Quaternion().setFromAxisAngle(axis, angle) });
+    const rotation = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+    if (m[1] === "Thumb" && m[2] === "1") {
+      // Rest-pose thumbs splay ~45 degrees from the palm; the neural render
+      // copies that as a thumb sticking out. Swing it toward the middle
+      // finger so the hand reads as a relaxed, closed palm.
+      const middle = o.parent?.children.find((c) => c instanceof THREE.Bone && /HandMiddle1$/.test(c.name));
+      const tip = middle && next(middle);
+      if (middle && tip) {
+        const toward = world(tip).sub(world(middle)).normalize();
+        const swing = new THREE.Vector3().crossVectors(dir, toward);
+        const between = dir.angleTo(toward);
+        if (swing.lengthSq() > 1e-6) {
+          swing.normalize().applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert());
+          rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(swing, between * THUMB_TUCK));
+        }
+      }
+    }
+    curls.push({ bone: o, rotation });
   });
   return curls;
 }
