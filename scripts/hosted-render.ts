@@ -90,11 +90,13 @@ for (const shot of production.shots) {
   }
   const cast = production.cast.slice(0, 1 + (shot.extras?.length ?? 0));
   const prompt = hostedPrompt(production, shot, looks);
-  const refs = cast.map(sheet);
+  const refs = [...cast.map(sheet), ...(production.look ? [path.join(mediaRoot, production.look)] : [])];
+  if (production.look && !existsSync(refs.at(-1)!)) throw new Error(`missing look image ${production.look}`);
+  const lookHash = production.look ? createHash("sha1").update(await readFile(refs.at(-1)!)).digest("hex") : "";
   const seed = shot.seed ?? production.seed ?? 1;
   // The label changes whenever anything sent to the model changes, so an edited
   // shot renders again while unchanged shots are collected from the ledger.
-  const tag = createHash("sha1").update(JSON.stringify({ key, prompt, cast, seed, model, resolution })).digest("hex").slice(0, 8);
+  const tag = createHash("sha1").update(JSON.stringify({ key, prompt, cast, seed, model, resolution, ...(lookHash ? { lookHash } : {}) })).digest("hex").slice(0, 8);
   shots.push({ id: shot.id, key, previs, frames, label: `${name}-${shot.id}-${tag}`, prompt, refs, seed });
 }
 await writeJson(manifestPath, { createdAt: new Date().toISOString(), production: path.resolve(file), model, resolution, shots });

@@ -118,6 +118,10 @@ export interface Production {
   cast?: string[];
   /** Folder of character sheets and characters.json, under the asset root. */
   castRoot?: string;
+  /** Hosted renders: an image (under the media root) of the production's room,
+   * light and palette, sent after the cast sheets so every shot shows the same
+   * place (shots made up their own rooms, session 14). */
+  look?: string;
   shots: Shot[];
 }
 
@@ -353,6 +357,9 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
     `Keep each face, hair and outfit exactly as in ${n === 1 ? "the image" : "their image"}, natural sharp faces.`,
     `Action: ${shot.action}.`,
     `Setting: ${shot.scene ?? p.scene}`,
+    ...(p.look
+      ? [`The room, its windows, light and colors are exactly as in Image ${n + 1}; ignore any people in Image ${n + 1}.`]
+      : []),
     `Photorealistic, natural lighting, smooth motion.`,
   ].join(" ");
 }

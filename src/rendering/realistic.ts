@@ -55,6 +55,9 @@ export interface ReferenceOptions {
    * motion, placed at x/z metres from the main performer (+x = screen right,
    * +z = toward the camera). The camera frames everyone. */
   extras?: ExtraPerformer[];
+  /** RGB pass without the performers (the camera still frames them): an empty
+   * room to make a production's look image from. */
+  emptyStage?: boolean;
 }
 export interface ExtraPerformer {
   animation: string;
@@ -330,7 +333,9 @@ export async function createRealisticRenderer(
           minY = Math.min(minY, (1 - p.y) / 2);
           maxY = Math.max(maxY, (1 - p.y) / 2);
         }
+    if (options.emptyStage) for (const g of performers) g.visible = false;
     renderer.render(scene, camera);
+    if (options.emptyStage) for (const g of performers) g.visible = true;
     const pose =
       mode === "procedural"
         ? evaluateDance(frameTime(frame, options.fps), options.bpm)

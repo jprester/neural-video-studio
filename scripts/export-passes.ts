@@ -27,6 +27,7 @@ const defaults: Record<string, string> = {
   "--animation-smooth": "0",
   "--in-place": "false",
   "--extras": "",
+  "--empty-stage": "false",
   "--width": "832",
   "--height": "480",
   "--fps": "16",
@@ -127,6 +128,7 @@ try {
     handContact: get("--hand-contact") === "true",
     animationSmooth: num("--animation-smooth"),
     inPlace: get("--in-place") === "true",
+    emptyStage: get("--empty-stage") === "true",
     ...(get("--extras")
       ? {
           extras: (JSON.parse(get("--extras")) as ExtraPerformer[]).map((e) => ({
