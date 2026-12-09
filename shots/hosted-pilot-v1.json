@@ -8,7 +8,7 @@
     "description": "Emma, the lead dancer",
     "reference": { "front": "benchmark-v1/staging/blonde_front.png" }
   },
-  "cast": ["emma", "chloe", "scarlett"],
+  "cast": ["emma", "isabella", "scarlett"],
   "scene": "a real sunlit aerobics studio with large windows, a ballet barre and a wooden floor.",
   "seed": 7,
   "music": {

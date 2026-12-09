@@ -1,0 +1,660 @@
+{
+  "title": "Call on Me \u00b7 trio v2 (Emma, Isabella, Scarlett): energy on the beat, hips for key moments, slow-motion breaks",
+  "fps": 24,
+  "width": 1280,
+  "height": 704,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "Emma, the lead dancer",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png"
+    }
+  },
+  "cast": [
+    "emma",
+    "isabella",
+    "scarlett"
+  ],
+  "look": "productions/call-on-me-trio-v2/look.png",
+  "scene": "a sunlit aerobics studio with floor-to-ceiling windows, warm morning light, a ballet barre and a wooden floor.",
+  "seed": 7,
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 23.829,
+    "beatsPerBar": 4
+  },
+  "sections": [
+    {
+      "from": 0,
+      "to": 4,
+      "label": "intro (no beat)",
+      "kind": "break"
+    },
+    {
+      "from": 4,
+      "to": 18,
+      "label": "groove",
+      "kind": "beat"
+    },
+    {
+      "from": 18,
+      "to": 20,
+      "label": "break",
+      "kind": "break"
+    },
+    {
+      "from": 20,
+      "to": 26,
+      "label": "groove 2",
+      "kind": "beat"
+    },
+    {
+      "from": 26,
+      "to": 32,
+      "label": "breakdown",
+      "kind": "break"
+    },
+    {
+      "from": 32,
+      "to": 40,
+      "label": "drop",
+      "kind": "beat"
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01-trio-stretch-topdown",
+      "motion": "animations/generated/kling-overhead-stretch-1.bvh",
+      "start": 0.2,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "elevation": 55,
+      "camera": "crane",
+      "cameraAmount": -15,
+      "lens": 35,
+      "action": "the three women stretch their arms overhead, getting ready for the class"
+    },
+    {
+      "id": "s02-emma-hair-tuck-closeup",
+      "motion": "animations/generated/kling-hair-tuck-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "emma"
+      ],
+      "framing": "closeup",
+      "slowmo": 0.5,
+      "camera": "push",
+      "cameraAmount": 0.12,
+      "lens": 70,
+      "action": "she tucks her hair behind her ear and looks up at the camera with a warm smile"
+    },
+    {
+      "id": "s03-trio-step-swing-push",
+      "motion": "animations/generated/kling-step-swing-arms-1.bvh",
+      "start": 0.2,
+      "speed": 1.009,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "camera": "push",
+      "cameraAmount": 0.45,
+      "cameraFrom": 0.5,
+      "action": "the three women step side to side swinging their arms in sync, smiling"
+    },
+    {
+      "id": "s04-trio-hip-sways-orbit",
+      "motion": "animations/generated/kling-hip-sways-1.bvh",
+      "start": 0.2,
+      "speed": 1.095,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "framing": "medium",
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "action": "the three women sway their hips side to side in sync with hands on their hips, the center woman smiling at the camera"
+    },
+    {
+      "id": "s05a-trio-high-knees-track",
+      "motion": "animations/generated/kling-high-knees-jog-1.bvh",
+      "start": 0.3,
+      "speed": 0.965,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "camera": "truck",
+      "cameraAmount": 1.0,
+      "azimuth": -20,
+      "action": "the three women jog in place with high knees in sync, full of energy"
+    },
+    {
+      "id": "s05b-isabella-high-knees-push",
+      "motion": "animations/generated/kling-high-knees-jog-1.bvh",
+      "start": 1.3,
+      "speed": 0.965,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "isabella"
+      ],
+      "camera": "push",
+      "cameraAmount": 0.2,
+      "azimuth": 20,
+      "lens": 70,
+      "action": "she jogs in place with high knees, full of energy and smiling",
+      "distance": 0.75
+    },
+    {
+      "id": "s06a-legs-twist-jumps-front",
+      "motion": "animations/generated/kling-twist-jumps-1.bvh",
+      "start": 0.3,
+      "speed": 1.096,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "framing": "legs",
+      "action": "the three women do quick twist jumps in sync, sneakers landing on the beat"
+    },
+    {
+      "id": "s06b-emma-twist-jumps-orbit",
+      "motion": "animations/generated/kling-twist-jumps-1.bvh",
+      "start": 1.3,
+      "speed": 1.096,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "emma"
+      ],
+      "camera": "orbit",
+      "orbitDegrees": 25,
+      "lens": 70,
+      "action": "she does quick twist jumps, ponytail flying, laughing",
+      "distance": 0.75
+    },
+    {
+      "id": "s07a-scarlett-cross-punches",
+      "motion": "animations/generated/kling-cross-punches-1.bvh",
+      "start": 0.458,
+      "speed": 0.921,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "scarlett"
+      ],
+      "framing": "medium",
+      "lens": 60,
+      "action": "she throws fast cross punches toward the camera, focused and smiling"
+    },
+    {
+      "id": "s07b-emma-cross-punches-angle",
+      "motion": "animations/generated/kling-cross-punches-1.bvh",
+      "start": 1.4,
+      "speed": 0.921,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "emma"
+      ],
+      "framing": "medium",
+      "azimuth": -30,
+      "camera": "push",
+      "cameraAmount": 0.15,
+      "lens": 60,
+      "action": "she throws fast cross punches, focused, then flashes a smile"
+    },
+    {
+      "id": "s08-trio-side-lunges-wide-orbit",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "camera": "orbit",
+      "orbitDegrees": 50,
+      "lens": 24,
+      "action": "the three women lunge side to side in sync, strong and smiling"
+    },
+    {
+      "id": "s09a-trio-squat-press-low-behind",
+      "motion": "animations/generated/kling-squat-press-1.bvh",
+      "start": 0.3,
+      "speed": 0.921,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "azimuth": 180,
+      "lens": 28,
+      "cameraHeight": 0.4,
+      "action": "the three women do deep squats in sync, pressing up on the beat, seen from behind"
+    },
+    {
+      "id": "s09b-isabella-squat-press-crane",
+      "motion": "animations/generated/kling-squat-press-1.bvh",
+      "start": 1.3,
+      "speed": 0.921,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "isabella"
+      ],
+      "camera": "crane",
+      "cameraAmount": 15,
+      "lens": 70,
+      "action": "she does deep squats, pressing her arms up on the beat",
+      "distance": 0.75
+    },
+    {
+      "id": "s10-isabella-warm-up-bounce-slowmo",
+      "motion": "animations/generated/kling-warm-up-bounce-1.bvh",
+      "start": 0.3,
+      "speed": 0.877,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "isabella"
+      ],
+      "framing": "medium",
+      "slowmo": 0.5,
+      "camera": "push",
+      "cameraAmount": 0.15,
+      "lens": 70,
+      "action": "she bounces lightly on her toes, loose and relaxed, hair swinging, smiling softly at the camera"
+    },
+    {
+      "id": "s11a-trio-knee-crunches-pull",
+      "motion": "animations/generated/kling-standing-knee-crunches-1.bvh",
+      "start": 1.0,
+      "speed": 1.096,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "cast": [
+        "emma",
+        "scarlett",
+        "isabella"
+      ],
+      "camera": "pull",
+      "cameraAmount": 0.4,
+      "action": "the three women do standing knee crunches in sync, elbow to knee, full of energy"
+    },
+    {
+      "id": "s11b-scarlett-knee-crunches-push",
+      "motion": "animations/generated/kling-standing-knee-crunches-1.bvh",
+      "start": 2.0,
+      "speed": 1.096,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "scarlett"
+      ],
+      "framing": "medium",
+      "azimuth": 25,
+      "camera": "push",
+      "cameraAmount": 0.15,
+      "lens": 50,
+      "action": "she does standing knee crunches, elbow to knee, full of energy"
+    },
+    {
+      "id": "s12a-trio-squat-hip-sway-low",
+      "motion": "animations/generated/kling-squat-hip-sway-1.bvh",
+      "start": 0.2,
+      "speed": 0.921,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "cast": [
+        "emma",
+        "scarlett",
+        "isabella"
+      ],
+      "azimuth": 15,
+      "cameraHeight": 0.45,
+      "camera": "orbit",
+      "orbitDegrees": 15,
+      "action": "the three women sink into a deep low squat and sway their hips side to side in sync"
+    },
+    {
+      "id": "s12b-emma-squat-hip-sway-low",
+      "motion": "animations/generated/kling-squat-hip-sway-1.bvh",
+      "start": 1.2,
+      "speed": 0.921,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "emma"
+      ],
+      "lens": 70,
+      "action": "she sinks into a deep low squat and sways her hips side to side, smiling at the camera",
+      "cameraHeight": 0.6,
+      "distance": 0.75
+    },
+    {
+      "id": "s13a-trio-kickbacks-crane-up",
+      "motion": "animations/generated/kling-standing-kickbacks-1.bvh",
+      "start": 0.3,
+      "speed": 1.118,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "cast": [
+        "emma",
+        "scarlett",
+        "isabella"
+      ],
+      "camera": "crane",
+      "cameraAmount": 22,
+      "action": "the three women kick their legs back in sync, strong and smiling"
+    },
+    {
+      "id": "s13b-isabella-kickbacks-side",
+      "motion": "animations/generated/kling-standing-kickbacks-1.bvh",
+      "start": 1.3,
+      "speed": 1.118,
+      "bars": 1,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "isabella"
+      ],
+      "azimuth": 70,
+      "camera": "truck",
+      "cameraAmount": 0.5,
+      "lens": 70,
+      "action": "she kicks her leg back high, strong and focused",
+      "distance": 0.75
+    },
+    {
+      "id": "s14-scarlett-fix-strap-closeup",
+      "motion": "animations/generated/kling-fix-strap-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "scarlett"
+      ],
+      "framing": "closeup",
+      "slowmo": 0.5,
+      "lens": 70,
+      "action": "she adjusts the strap of her top and gives the camera a playful smile"
+    },
+    {
+      "id": "s15-emma-catch-breath",
+      "motion": "animations/generated/kling-hands-on-knees-breath-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "emma"
+      ],
+      "framing": "medium",
+      "slowmo": 0.5,
+      "lens": 70,
+      "action": "she rests her hands on her knees catching her breath, then looks up at the camera and smiles"
+    },
+    {
+      "id": "s16-isabella-neck-roll-slowmo-closeup",
+      "motion": "animations/generated/kling-neck-roll-shrug-1.bvh",
+      "start": 0.6,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": false,
+      "cast": [
+        "isabella"
+      ],
+      "framing": "closeup",
+      "slowmo": 0.7,
+      "camera": "push",
+      "cameraAmount": 0.12,
+      "lens": 85,
+      "action": "eyes closed, she slowly rolls her head in a full circle and lifts her shoulders, relaxed and serene, then opens her eyes toward the camera"
+    },
+    {
+      "id": "s17-trio-jumping-jacks-wide-orbit",
+      "motion": "animations/generated/kling-jumping-jacks-1.bvh",
+      "start": 0.1,
+      "speed": 1.14,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "cast": [
+        "emma",
+        "scarlett",
+        "isabella"
+      ],
+      "camera": "orbit",
+      "orbitDegrees": 50,
+      "lens": 24,
+      "action": "the three women burst into fast jumping jacks in sync, full of energy"
+    },
+    {
+      "id": "s18-legs-side-leg-raises-front",
+      "motion": "animations/generated/kling-standing-side-leg-raises-1.bvh",
+      "start": 0.3,
+      "speed": 1.031,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "cast": [
+        "emma",
+        "scarlett",
+        "isabella"
+      ],
+      "framing": "legs",
+      "camera": "truck",
+      "cameraAmount": 0.8,
+      "action": "the three women raise their legs out to the side in sync, sneakers flashing on the beat"
+    },
+    {
+      "id": "s19-trio-hip-bumps-push",
+      "motion": "animations/generated/kling-hip-bumps-1.bvh",
+      "start": 0.2,
+      "speed": 1.052,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.4,
+          "z": -0.4
+        },
+        {
+          "x": 1.4,
+          "z": -0.4
+        }
+      ],
+      "cast": [
+        "emma",
+        "scarlett",
+        "isabella"
+      ],
+      "camera": "push",
+      "cameraAmount": 0.5,
+      "action": "the three women bump their hips side to side in sync with hands on their hips, the center woman smiling at the camera",
+      "cameraFrom": 0.3
+    },
+    {
+      "id": "s20-emma-finale-closeup",
+      "motion": "animations/generated/kling-head-turn-smile-1.bvh",
+      "start": 0.3,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "cast": [
+        "emma"
+      ],
+      "framing": "closeup",
+      "slowmo": 0.5,
+      "lens": 70,
+      "action": "she stands with her hands on her hips catching her breath after the workout, sweat glistening, then breaks into a bright, proud grin and laughs"
+    }
+  ]
+}

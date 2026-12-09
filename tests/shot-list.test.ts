@@ -15,6 +15,7 @@ import {
   validateProduction,
   barSeconds,
   hostedPrompt,
+  neutralWording,
   type Production,
 } from "../src/timeline/shotList";
 
@@ -134,4 +135,18 @@ test("extras need enough cast members", () => {
     () => validateProduction({ ...base, cast: ["emma"], shots: [{ id: "t", motion: "m.bvh", duration: 2, action: "a", extras: [{ x: 1 }] }] }),
     /1 extras need 2 cast members/,
   );
+});
+
+test("hosted prompts name left and right as seen on screen, flipped from behind", () => {
+  const p = validateProduction({ ...base, fps: 24, cast: ["emma", "maya", "scarlett"],
+    shots: [{ id: "t", motion: "m.bvh", duration: 2, action: "a", azimuth: 180, extras: [{ x: -1.2 }, { x: 1.2 }] }] });
+  const prompt = hostedPrompt(p, p.shots[0]!, { emma: "red", maya: "yellow", scarlett: "striped" });
+  assert.match(prompt, /the right one is the woman from Image 2 \(yellow\)/);
+  assert.match(prompt, /seen from behind/);
+});
+
+test("neutral wording rewrites hip-focused phrasing and keeps the rest", () => {
+  const out = neutralWording("the three women bump their hips side to side in sync with hands on their hips; red high-cut leotard");
+  assert.equal(out, "the three women do side-to-side dance accents in sync with hands at their waist; red one-piece workout leotard");
+  assert.equal(neutralWording("jumping jacks"), "jumping jacks");
 });

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { createStudio } from "../scenes/studio";
+import { createStudio, ROOM } from "../scenes/studio";
+import { cameraAt, lensFov, type CameraMove, type CameraPath } from "../cinematography/moves";
 import { loadRig, normalizedCharacter, bindClip } from "../characters/skinned";
 import { joints } from "../characters/boneMap";
 import { nativeMotion, proceduralMotion } from "../animation/skinnedMotion";
@@ -12,7 +13,6 @@ import {
   createScailSkeleton,
   depthMaterial,
   flatMaterial,
-  orbitAngle,
   personColors,
   scailSlots,
   type PassName,
@@ -26,13 +26,28 @@ export interface ReferenceOptions {
   frames: number;
   bpm: number;
   fitModes?: Array<"native" | "procedural">;
-  /** Static camera (default) or a smooth azimuth arc of orbitDegrees. */
-  cameraPath?: "static" | "orbit";
+  /** Camera move over the shot (src/cinematography/moves.ts); static by default. */
+  cameraPath?: CameraPath;
+  /** Orbit size in degrees (the orbit's `cameraAmount`). */
   orbitDegrees?: number;
+  /** Move size (see CameraMove.amount); orbits fall back to orbitDegrees. */
+  cameraAmount?: number;
+  /** Fractions of the shot when the move starts and ends. */
+  cameraFrom?: number;
+  cameraTo?: number;
+  /** Full-frame focal length in mm (default ≈ 42 mm, a 32° vertical view).
+   * The framing fit keeps the subject size, so a long lens stands farther
+   * back and flattens the room behind the dancers. */
+  lens?: number;
   /** "full" (default) frames the whole motion envelope; "medium" frames the
    * upper body (aim at the chest from 42% of the full distance, camera raised
    * to about eye level). */
-  framing?: "full" | "medium" | "closeup";
+  framing?: "full" | "medium" | "closeup" | "legs";
+  /** Camera height above the floor in metres, keeping its horizontal distance
+   * (e.g. 0.4 for a low angle that shows squat depth). Legs framing: 0.35. */
+  cameraHeight?: number;
+  /** Camera distance as a fraction of the framing's own (0.7 = closer). */
+  distance?: number;
   /** Camera tilt above the horizon, degrees (looks down at the subject). */
   elevation?: number;
   /** Turn the camera around the performer (degrees, + = toward her right). */
@@ -55,6 +70,9 @@ export interface ReferenceOptions {
    * motion, placed at x/z metres from the main performer (+x = screen right,
    * +z = toward the camera). The camera frames everyone. */
   extras?: ExtraPerformer[];
+  /** RGB pass without the performers (the camera still frames them): an empty
+   * room to make a production's look image from. */
+  emptyStage?: boolean;
 }
 export interface ExtraPerformer {
   animation: string;
@@ -166,7 +184,7 @@ export async function createRealisticRenderer(
   const center = bounds.getCenter(new THREE.Vector3()),
     size = bounds.getSize(new THREE.Vector3());
   const camera = new THREE.PerspectiveCamera(
-    32,
+    options.lens ? lensFov(options.lens) : 32,
     options.width / options.height,
     0.1,
     50,
@@ -203,14 +221,18 @@ export async function createRealisticRenderer(
   }
   const medium = options.framing === "medium" || options.framing === "closeup";
   const closeup = options.framing === "closeup";
+  // Legs: a low camera close on legs and feet (legwork), aimed at the shins.
+  const legs = options.framing === "legs";
   // Close-ups aim at the upper chest and come about half as close again.
   const aim = medium
     ? center.clone().add(new THREE.Vector3(0, size.y * (closeup ? 0.33 : 0.3), 0))
-    : center.clone();
+    : legs
+      ? center.clone().add(new THREE.Vector3(0, -size.y * 0.22, 0))
+      : center.clone();
   const baseOffset = camera.position
     .clone()
     .sub(center)
-    .multiplyScalar(closeup ? 0.3 : medium ? 0.42 : 1);
+    .multiplyScalar((closeup ? 0.3 : medium ? 0.42 : legs ? 0.5 : 1) * (options.distance ?? 1));
   // Medium shots: camera near eye level, tilted down to the chest. A level
   // camera at chest height looks up at the face, which reads as a downcast
   // gaze in neural renders.
@@ -226,24 +248,38 @@ export async function createRealisticRenderer(
   // (a pure side view let SCAIL swap the kneeling leg, session 7).
   if (options.azimuth)
     baseOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(options.azimuth));
+  const height = options.cameraHeight ?? (legs ? 0.35 : undefined);
+  if (height !== undefined) baseOffset.y = height - aim.y;
   camera.position.copy(aim).add(baseOffset);
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);
   const duration = options.frames / options.fps;
+  // Push-ins rise toward the faces: to a medium shot's aim from a full shot,
+  // a little further up from a medium one.
+  const lift = new THREE.Vector3(0, legs ? 0 : size.y * (closeup ? 0.03 : medium ? 0.08 : 0.3), 0);
+  const move: CameraMove = {
+    path: options.cameraPath ?? "static",
+    amount: options.cameraAmount ?? (options.cameraPath === "orbit" ? (options.orbitDegrees ?? 30) : undefined),
+    from: options.cameraFrom,
+    to: options.cameraTo,
+  };
   function placeCamera(frame: number) {
-    const angle =
-      options.cameraPath === "orbit"
-        ? orbitAngle(
-            frameTime(frame, options.fps),
-            duration,
-            options.orbitDegrees ?? 30,
-          )
-        : 0;
-    camera.position
-      .copy(baseOffset)
-      .applyAxisAngle(new THREE.Vector3(0, 1, 0), angle)
-      .add(aim);
-    camera.lookAt(aim);
+    const { position, target } = cameraAt(frameTime(frame, options.fps) / duration, aim, baseOffset, move, lift);
+    // Stay inside the room: a camera past a wall (e.g. a full shot from
+    // behind, the back wall 3 m away) moves toward its target until inside.
+    const margin = 0.15;
+    let t = 1;
+    const d = position.clone().sub(target);
+    const fit = (p: number, lo: number, hi: number, dp: number, tp: number) => {
+      if (p < lo + margin && dp < 0) t = Math.min(t, (lo + margin - tp) / dp);
+      if (p > hi - margin && dp > 0) t = Math.min(t, (hi - margin - tp) / dp);
+    };
+    fit(position.x, ROOM.minX, ROOM.maxX, d.x, target.x);
+    fit(position.z, ROOM.minZ, ROOM.maxZ, d.z, target.z);
+    fit(position.y, -Infinity, ROOM.maxY, d.y, target.y);
+    if (t < 1) position.copy(target).addScaledVector(d, Math.max(0.05, t));
+    camera.position.copy(position);
+    camera.lookAt(target);
     camera.updateMatrixWorld(true);
   }
   // Control passes: same character state and camera, different shading.
@@ -257,7 +293,7 @@ export async function createRealisticRenderer(
   // performer into the darkest few percent, so they use the envelope's
   // closest point instead.
   const depthPass = depthMaterial(
-    medium
+    medium || legs
       ? Math.max(0.1, bounds.distanceToPoint(camera.position) * 0.9)
       : Math.max(0.1, toCamera - size.z * 2),
     toCamera + 12,
@@ -330,7 +366,9 @@ export async function createRealisticRenderer(
           minY = Math.min(minY, (1 - p.y) / 2);
           maxY = Math.max(maxY, (1 - p.y) / 2);
         }
+    if (options.emptyStage) for (const g of performers) g.visible = false;
     renderer.render(scene, camera);
+    if (options.emptyStage) for (const g of performers) g.visible = true;
     const pose =
       mode === "procedural"
         ? evaluateDance(frameTime(frame, options.fps), options.bpm)

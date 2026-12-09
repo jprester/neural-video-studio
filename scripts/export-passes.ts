@@ -10,12 +10,19 @@ import { localBrowser, assetUrl } from "./lib/localBrowser";
 import { hash, ffmpeg, probe, writeJson } from "./lib/media";
 import type { SkeletonFrame } from "../src/evaluation/types";
 import type { ExtraPerformer, ReferenceOptions } from "../src/rendering/realistic";
+import { DEFAULT_AMOUNT, type CameraPath } from "../src/cinematography/moves";
 import { passNames, type PassName } from "../src/rendering/passes";
 
 const defaults: Record<string, string> = {
   "--mode": "procedural",
   "--camera": "static",
   "--orbit-degrees": "30",
+  "--camera-amount": "",
+  "--camera-from": "0",
+  "--camera-to": "1",
+  "--lens": "",
+  "--camera-height": "",
+  "--distance": "",
   "--framing": "full",
   "--animation-start": "0",
   "--animation-speed": "1",
@@ -27,6 +34,7 @@ const defaults: Record<string, string> = {
   "--animation-smooth": "0",
   "--in-place": "false",
   "--extras": "",
+  "--empty-stage": "false",
   "--width": "832",
   "--height": "480",
   "--fps": "16",
@@ -49,7 +57,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
 const get = (f: string) => flags.get(f)!;
 const num = (f: string) => Number(get(f));
 const mode = get("--mode") as "native" | "procedural";
-const cameraPath = get("--camera") as "static" | "orbit";
+const cameraPath = get("--camera") as CameraPath;
 const passes = get("--passes").split(",") as PassName[];
 const [width, height, fps, frames, bpm] = [
   "--width",
@@ -59,9 +67,9 @@ const [width, height, fps, frames, bpm] = [
   "--bpm",
 ].map(num) as [number, number, number, number, number];
 if (!["native", "procedural"].includes(mode)) throw new Error("Bad --mode");
-if (!["static", "orbit"].includes(cameraPath)) throw new Error("Bad --camera");
-const framing = get("--framing") as "full" | "medium" | "closeup";
-if (!["full", "medium", "closeup"].includes(framing)) throw new Error("Bad --framing");
+if (!(cameraPath in DEFAULT_AMOUNT)) throw new Error("Bad --camera");
+const framing = get("--framing") as "full" | "medium" | "closeup" | "legs";
+if (!["full", "medium", "closeup", "legs"].includes(framing)) throw new Error("Bad --framing");
 if (!passes.every((p) => passNames.includes(p)))
   throw new Error(`--passes must be from ${passNames.join(",")}`);
 if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n % 16 === 0))
@@ -117,6 +125,12 @@ try {
     fitModes: [mode],
     cameraPath,
     orbitDegrees: num("--orbit-degrees"),
+    ...(get("--camera-amount") ? { cameraAmount: num("--camera-amount") } : {}),
+    cameraFrom: num("--camera-from"),
+    cameraTo: num("--camera-to"),
+    ...(get("--lens") ? { lens: num("--lens") } : {}),
+    ...(get("--camera-height") ? { cameraHeight: num("--camera-height") } : {}),
+    ...(get("--distance") ? { distance: num("--distance") } : {}),
     framing,
     animationStart: num("--animation-start"),
     animationSpeed: num("--animation-speed"),
@@ -127,6 +141,7 @@ try {
     handContact: get("--hand-contact") === "true",
     animationSmooth: num("--animation-smooth"),
     inPlace: get("--in-place") === "true",
+    emptyStage: get("--empty-stage") === "true",
     ...(get("--extras")
       ? {
           extras: (JSON.parse(get("--extras")) as ExtraPerformer[]).map((e) => ({

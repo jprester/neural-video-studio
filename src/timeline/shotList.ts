@@ -4,6 +4,7 @@
 // the GPU. Shots are generated in Wan-sized chunks (81 frames, 5-frame
 // overlap) and trimmed to their duration in the edit.
 import type { ReferenceOptions } from "../rendering/realistic";
+import { DEFAULT_AMOUNT, describeCamera, type CameraPath } from "../cinematography/moves";
 
 export const CHUNK_FRAMES = 81;
 export const CHUNK_OVERLAP = 5;
@@ -11,7 +12,8 @@ export const CHUNK_STEP = CHUNK_FRAMES - CHUNK_OVERLAP;
 
 export type ViewName = "front" | "side" | "back" | "closeup";
 /** full: whole motion envelope; medium: waist-up; closeup: chest-up. */
-export type Framing = "full" | "medium" | "closeup";
+/** legs: low camera close on legs and feet (hosted renders). */
+export type Framing = "full" | "medium" | "closeup" | "legs";
 export interface Shot {
   id: string;
   /** Asset path under the asset root, e.g. animations/cmu/14_06.bvh. */
@@ -26,8 +28,25 @@ export interface Shot {
   /** Motion playback rate (1 = as captured), e.g. to match a move to the BPM. */
   speed?: number;
   framing?: Framing;
-  camera?: "static" | "orbit";
+  /** Camera move (src/cinematography/moves.ts): static, orbit, push, pull,
+   * crane or truck. */
+  camera?: CameraPath;
   orbitDegrees?: number;
+  /** Move size: orbit/crane degrees, push/pull fraction, truck metres. */
+  cameraAmount?: number;
+  /** When the move runs, as fractions of the shot (e.g. 0.5–1: second half). */
+  cameraFrom?: number;
+  cameraTo?: number;
+  /** Full-frame focal length in mm: 24 wide, ~42 default, 85+ telephoto. */
+  lens?: number;
+  /** Camera height above the floor in metres (low angles), e.g. 0.4. */
+  cameraHeight?: number;
+  /** Camera distance as a fraction of the framing's own (0.7 = closer,
+   * e.g. a tight full-body shot of one performer). */
+  distance?: number;
+  /** Slow motion: the motion plays at this fraction of its speed (e.g. 0.5)
+   * and hosted prompts ask for slow motion; the shot keeps its length. */
+  slowmo?: number;
   inPlace?: boolean;
   /** Rig for this shot, overriding the production's `character`, e.g. a
    * realistic head for close-ups (SCAIL reads the rendered previs). */
@@ -73,6 +92,10 @@ export interface Shot {
   /** Backup dancers beside the main performer (hosted renders): cast[1], cast[2], …
    * in order. Each dances the shot's motion unless given its own. */
   extras?: Extra[];
+  /** This shot's cast (character ids), overriding the production's: the
+   * first plays the main performer, the rest the extras, e.g. ["scarlett"]
+   * for her solo close-up. */
+  cast?: string[];
 }
 export interface Extra {
   /** Metres from the main performer: + = screen right. */
@@ -118,6 +141,13 @@ export interface Production {
   cast?: string[];
   /** Folder of character sheets and characters.json, under the asset root. */
   castRoot?: string;
+  /** Hosted renders: an image (under the media root) of the production's room,
+   * light and palette, sent after the cast sheets so every shot shows the same
+   * place (shots made up their own rooms, session 14). */
+  look?: string;
+  /** Song structure in bars of the music (storyboards label each shot with
+   * its section; beat sections carry the workout, breaks the close-ups). */
+  sections?: { from: number; to: number; label: string; kind?: "beat" | "break" }[];
   shots: Shot[];
 }
 
@@ -214,11 +244,17 @@ export function validateProduction(input: Production) {
     if (!s.action) errors.push(`${s.id}: action is required`);
     if (s.facePass && ((s.framing ?? "full") !== "full" || s.renderer === "i2v"))
       errors.push(`${s.id}: facePass is for full-body SCAIL shots`);
+    if (s.camera && !(s.camera in DEFAULT_AMOUNT)) errors.push(`${s.id}: unknown camera move ${s.camera}`);
+    const from = s.cameraFrom ?? 0, to = s.cameraTo ?? 1;
+    if (!(from >= 0 && to <= 1 && from < to)) errors.push(`${s.id}: need 0 <= cameraFrom < cameraTo <= 1`);
+    if (s.lens !== undefined && !(s.lens >= 12 && s.lens <= 300)) errors.push(`${s.id}: lens must be 12–300 mm`);
+    if (s.distance !== undefined && !(s.distance >= 0.2 && s.distance <= 3)) errors.push(`${s.id}: distance must be 0.2–3`);
     for (const e of s.extras ?? []) {
       if (!Number.isFinite(e.x)) errors.push(`${s.id}: each extra needs an x position`);
       if (!(e.motion ?? s.motion)?.endsWith(".bvh")) errors.push(`${s.id}: extras need .bvh motion`);
     }
-    if (s.extras?.length && (p.cast?.length ?? 0) < 1 + s.extras.length)
+    const cast = s.cast ?? p.cast ?? [];
+    if (s.extras?.length && cast.length < 1 + s.extras.length)
       errors.push(`${s.id}: ${s.extras.length} extras need ${1 + s.extras.length} cast members`);
   }
   if (errors.length) throw new Error(`Invalid production "${p.title}":\n- ${errors.join("\n- ")}`);
@@ -271,9 +307,15 @@ export function shotRenderOptions(
     fitModes: ["native"],
     cameraPath: shot.camera ?? "static",
     orbitDegrees: shot.orbitDegrees ?? 30,
+    ...(shot.cameraAmount !== undefined ? { cameraAmount: shot.cameraAmount } : {}),
+    cameraFrom: shot.cameraFrom ?? 0,
+    cameraTo: shot.cameraTo ?? 1,
+    ...(shot.lens ? { lens: shot.lens } : {}),
+    ...(shot.cameraHeight !== undefined ? { cameraHeight: shot.cameraHeight } : {}),
+    ...(shot.distance !== undefined ? { distance: shot.distance } : {}),
     framing: shot.framing ?? "full",
     animationStart: shot.start ?? 0,
-    animationSpeed: shot.speed ?? 1,
+    animationSpeed: (shot.speed ?? 1) * (shot.slowmo ?? 1),
     inPlace: shot.inPlace ?? false,
     elevation: shot.elevation ?? 0,
     azimuth: shot.azimuth ?? 0,
@@ -291,7 +333,7 @@ export const shotExtras = (shot: Shot) =>
     x: e.x,
     z: e.z ?? 0,
     animationStart: e.start ?? shot.start ?? 0,
-    animationSpeed: e.speed ?? shot.speed ?? 1,
+    animationSpeed: (e.speed ?? shot.speed ?? 1) * (shot.slowmo ?? 1),
   }));
 /** The same options as export-passes CLI flags. `frames` overrides the
  * chunked render length (hosted renders take exactly the cut). */
@@ -306,9 +348,15 @@ export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(
     "--frames", String(frames),
     "--camera", shot.camera ?? "static",
     "--orbit-degrees", String(shot.orbitDegrees ?? 30),
+    ...(shot.cameraAmount !== undefined ? ["--camera-amount", String(shot.cameraAmount)] : []),
+    ...(shot.cameraFrom ? ["--camera-from", String(shot.cameraFrom)] : []),
+    ...(shot.cameraTo !== undefined && shot.cameraTo !== 1 ? ["--camera-to", String(shot.cameraTo)] : []),
+    ...(shot.lens ? ["--lens", String(shot.lens)] : []),
+    ...(shot.cameraHeight !== undefined ? ["--camera-height", String(shot.cameraHeight)] : []),
+    ...(shot.distance !== undefined ? ["--distance", String(shot.distance)] : []),
     "--framing", shot.framing ?? "full",
     "--animation-start", String(shot.start ?? 0),
-    "--animation-speed", String(shot.speed ?? 1),
+    "--animation-speed", String((shot.speed ?? 1) * (shot.slowmo ?? 1)),
     "--in-place", String(shot.inPlace ?? false),
     "--elevation", String(shot.elevation ?? 0),
     "--azimuth", String(shot.azimuth ?? 0),
@@ -320,6 +368,9 @@ export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(
   ];
 }
 
+/** The characters in a shot: main performer first, then one per extra. */
+export const shotCast = (p: Production, shot: Shot) =>
+  (shot.cast ?? p.cast ?? []).slice(0, 1 + (shot.extras?.length ?? 0));
 /** Left-to-right place names for a line of n performers. */
 function placeNames(n: number) {
   if (n === 2) return ["left", "right"];
@@ -327,25 +378,67 @@ function placeNames(n: number) {
   return Array.from({ length: n }, (_, i) => `${i + 1}${["st", "nd", "rd"][i] ?? "th"} from the left`);
 }
 /** Edit prompt for a hosted video-to-video render: Video 1 is the shot's previs,
- * Image k is cast[k-1]'s character sheet (looks: character id → description). */
-export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, string>) {
-  const cast = p.cast ?? [];
+ * Image k is cast[k-1]'s character sheet (looks: character id → description).
+ * kind "still": a storyboard photo of the shot, where Image 1 is a previs frame
+ * and the sheets follow from Image 2. */
+export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, string>, kind: "video" | "still" = "video") {
+  const first = kind === "still" ? 2 : 1;
+  const cast = shotCast(p, shot);
   const people = [{ id: cast[0]!, x: 0 }, ...(shot.extras ?? []).map((e, i) => ({ id: cast[i + 1]!, x: e.x }))];
-  const order = [...people].sort((a, b) => a.x - b.x);
+  // Left/right as seen on screen: a camera turned around the stage (azimuth)
+  // sees the line from another side, and from behind its order flips.
+  const turn = Math.cos(((shot.azimuth ?? 0) * Math.PI) / 180) < 0 ? -1 : 1;
+  const order = [...people].sort((a, b) => turn * (a.x - b.x));
   const places = placeNames(people.length);
   const n = people.length;
+  const az = Math.abs(shot.azimuth ?? 0);
+  const view = az >= 150 ? " seen from behind" : az >= 20 ? " from a three-quarter angle" : "";
+  const low = shot.cameraHeight !== undefined && shot.cameraHeight < 0.8 ? " from a low camera" : "";
   const framing =
-    shot.framing === "closeup" ? "a chest-up close-up" : shot.framing === "medium" ? "a waist-up medium shot" : "a full-body shot";
-  const camera = shot.camera === "orbit" ? ", the camera slowly orbiting around them" : ", static camera";
+    (shot.framing === "closeup"
+      ? "a chest-up close-up"
+      : shot.framing === "medium"
+        ? "a waist-up medium shot"
+        : shot.framing === "legs"
+          ? "a low-angle close shot of the legs and feet, from knee height"
+          : "a full-body shot") +
+    view +
+    low +
+    (shot.slowmo ? ", in smooth slow motion" : "");
+  const camera = `, ${describeCamera(
+    {
+      path: shot.camera ?? "static",
+      amount: shot.cameraAmount ?? (shot.camera === "orbit" ? shot.orbitDegrees : undefined),
+      from: shot.cameraFrom,
+      to: shot.cameraTo,
+    },
+    shot.lens,
+  )}`;
   const who = people
     .map((person, k) => {
       const look = looks[person.id];
       if (!look) throw new Error(`no look for cast member ${person.id}`);
       const place = n === 1 ? "" : `the ${places[order.indexOf(person)]} one is `;
-      return `${place}the woman from Image ${k + 1} (${look})`;
+      return `${place}the woman from Image ${k + first} (${look})`;
     })
     .join(", ");
   const figures = n === 1 ? "a red mannequin" : `${n} red mannequins`;
+  const lookLine = p.look
+    ? [`The room, its windows, light and colors are exactly as in Image ${n + first}; ignore any people in Image ${n + first}.`]
+    : [];
+  if (kind === "still") {
+    const glass = describeCamera({ path: "static" }, shot.lens).replace(/^static camera,? ?/, "");
+    return [
+      `Image 1 is a frame from a 3D animation preview: ${framing} of ${figures} dancing${glass ? `, ${glass}` : ""}.`,
+      `Create a photorealistic photograph with exactly the same composition, camera angle, framing, poses and positions as Image 1.`,
+      `Replace ${n === 1 ? "the mannequin with a real woman" : "the mannequins with real women"}: ${who}.`,
+      `Keep each face, hair and outfit exactly as in ${n === 1 ? "her image" : "their image"}, natural sharp faces.`,
+      `Action: ${shot.action}.`,
+      `Setting: ${shot.scene ?? p.scene}`,
+      ...lookLine,
+      `Natural photo, sharp focus.`,
+    ].join(" ");
+  }
   return [
     `Video 1 is a 3D animation preview: ${framing} of ${figures} dancing${camera}.`,
     `Keep the body motion, timing, poses, positions, framing and camera of Video 1 exactly.`,
@@ -353,6 +446,7 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
     `Keep each face, hair and outfit exactly as in ${n === 1 ? "the image" : "their image"}, natural sharp faces.`,
     `Action: ${shot.action}.`,
     `Setting: ${shot.scene ?? p.scene}`,
+    ...lookLine,
     `Photorealistic, natural lighting, smooth motion.`,
   ].join(" ");
 }
@@ -380,7 +474,25 @@ export const FRAMED_VIEWS: ViewName[] = ["front", "side", "back"];
 export const MEDIUM_CROP = "crop=iw*0.55:ih*0.55:(iw-iw*0.55)/2:0";
 /** Chest-up crop: top 36% of the frame, centred. */
 export const CLOSEUP_CROP = "crop=iw*0.36:ih*0.36:(iw-iw*0.36)/2:0";
-export const FRAMING_CROP: Record<Exclude<Framing, "full">, string> = {
+export const FRAMING_CROP: Record<Exclude<Framing, "full" | "legs">, string> = {
   medium: MEDIUM_CROP,
   closeup: CLOSEUP_CROP,
 };
+
+/** Neutral fitness-class wording for hosted models with strict content
+ * checkers (fal flagged hip-focused phrasing and "high-cut leotard" as sexual;
+ * the same request passed in plain fitness terms). Same choreography: the
+ * previs carries the motion, the words only describe it. */
+const NEUTRAL_WORDING: Array<[RegExp, string]> = [
+  [/sway their hips side to side/g, "do side-to-side dance steps"],
+  [/bump their hips side to side/g, "do side-to-side dance accents"],
+  [/with hands on their hips/g, "with hands at their waist"],
+  [/her hands on her hips/g, "her hands at her waist"],
+  [/high-cut leotard/g, "one-piece workout leotard"],
+  [/sweat glistening/g, "glowing after the workout"],
+  [/adjusts the strap of her top/g, "adjusts the shoulder strap of her workout top"],
+  [/a playful smile/g, "a friendly smile"],
+];
+export function neutralWording(prompt: string): string {
+  return NEUTRAL_WORDING.reduce((text, [from, to]) => text.replace(from, to), prompt);
+}

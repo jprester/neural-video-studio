@@ -1,0 +1,86 @@
+{
+  "title": "Hosted pilot v2: one look image for every shot (continuity), Emma, Isabella, Scarlett",
+  "fps": 24,
+  "width": 1280,
+  "height": 704,
+  "character": "models/mixamo/X-Bot.fbx",
+  "performer": {
+    "description": "Emma, the lead dancer",
+    "reference": {
+      "front": "benchmark-v1/staging/blonde_front.png"
+    }
+  },
+  "cast": [
+    "emma",
+    "isabella",
+    "scarlett"
+  ],
+  "scene": "a sunlit aerobics studio with floor-to-ceiling windows, warm morning light, a ballet barre and a wooden floor.",
+  "seed": 7,
+  "music": {
+    "file": "music/01 Call on Me (Radio Mix).m4a",
+    "bpm": 126.3,
+    "start": 23.829,
+    "beatsPerBar": 4
+  },
+  "shots": [
+    {
+      "id": "s01-trio-hip-sways",
+      "motion": "animations/generated/kling-hip-sways-1.bvh",
+      "start": 0.2,
+      "speed": 1.095,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "extras": [
+        {
+          "x": -1.3,
+          "z": -0.4
+        },
+        {
+          "x": 1.3,
+          "z": -0.4
+        }
+      ],
+      "action": "the three women sway their hips side to side in sync with hands on their hips, smiling"
+    },
+    {
+      "id": "s02-trio-hip-bumps-orbit",
+      "motion": "animations/generated/kling-hip-bumps-1.bvh",
+      "start": 0.2,
+      "speed": 1.052,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "framing": "medium",
+      "camera": "orbit",
+      "orbitDegrees": 30,
+      "extras": [
+        {
+          "x": -1.1,
+          "z": -0.4
+        },
+        {
+          "x": 1.1,
+          "z": -0.4
+        }
+      ],
+      "action": "the three women bump their hips side to side in sync with hands on their hips, the center woman smiling at the camera"
+    },
+    {
+      "id": "s03-emma-figure-eight-medium",
+      "motion": "animations/generated/kling-figure-eight-hips-1.bvh",
+      "start": 0.2,
+      "speed": 1.0,
+      "bars": 2,
+      "duration": 0,
+      "inPlace": true,
+      "handContact": true,
+      "framing": "medium",
+      "action": "she rolls her hips in a smooth figure eight, a slow confident smile at the camera"
+    }
+  ],
+  "look": "productions/hosted-pilot-v2/look.png"
+}
