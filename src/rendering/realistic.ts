@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createStudio } from "../scenes/studio";
+import { cameraAt, lensFov, type CameraMove, type CameraPath } from "../cinematography/moves";
 import { loadRig, normalizedCharacter, bindClip } from "../characters/skinned";
 import { joints } from "../characters/boneMap";
 import { nativeMotion, proceduralMotion } from "../animation/skinnedMotion";
@@ -12,7 +13,6 @@ import {
   createScailSkeleton,
   depthMaterial,
   flatMaterial,
-  orbitAngle,
   personColors,
   scailSlots,
   type PassName,
@@ -26,9 +26,19 @@ export interface ReferenceOptions {
   frames: number;
   bpm: number;
   fitModes?: Array<"native" | "procedural">;
-  /** Static camera (default) or a smooth azimuth arc of orbitDegrees. */
-  cameraPath?: "static" | "orbit";
+  /** Camera move over the shot (src/cinematography/moves.ts); static by default. */
+  cameraPath?: CameraPath;
+  /** Orbit size in degrees (the orbit's `cameraAmount`). */
   orbitDegrees?: number;
+  /** Move size (see CameraMove.amount); orbits fall back to orbitDegrees. */
+  cameraAmount?: number;
+  /** Fractions of the shot when the move starts and ends. */
+  cameraFrom?: number;
+  cameraTo?: number;
+  /** Full-frame focal length in mm (default ≈ 42 mm, a 32° vertical view).
+   * The framing fit keeps the subject size, so a long lens stands farther
+   * back and flattens the room behind the dancers. */
+  lens?: number;
   /** "full" (default) frames the whole motion envelope; "medium" frames the
    * upper body (aim at the chest from 42% of the full distance, camera raised
    * to about eye level). */
@@ -169,7 +179,7 @@ export async function createRealisticRenderer(
   const center = bounds.getCenter(new THREE.Vector3()),
     size = bounds.getSize(new THREE.Vector3());
   const camera = new THREE.PerspectiveCamera(
-    32,
+    options.lens ? lensFov(options.lens) : 32,
     options.width / options.height,
     0.1,
     50,
@@ -233,20 +243,19 @@ export async function createRealisticRenderer(
   camera.lookAt(aim);
   camera.updateMatrixWorld(true);
   const duration = options.frames / options.fps;
+  // Push-ins rise toward the faces: to a medium shot's aim from a full shot,
+  // a little further up from a medium one.
+  const lift = new THREE.Vector3(0, size.y * (closeup ? 0.03 : medium ? 0.08 : 0.3), 0);
+  const move: CameraMove = {
+    path: options.cameraPath ?? "static",
+    amount: options.cameraAmount ?? (options.cameraPath === "orbit" ? (options.orbitDegrees ?? 30) : undefined),
+    from: options.cameraFrom,
+    to: options.cameraTo,
+  };
   function placeCamera(frame: number) {
-    const angle =
-      options.cameraPath === "orbit"
-        ? orbitAngle(
-            frameTime(frame, options.fps),
-            duration,
-            options.orbitDegrees ?? 30,
-          )
-        : 0;
-    camera.position
-      .copy(baseOffset)
-      .applyAxisAngle(new THREE.Vector3(0, 1, 0), angle)
-      .add(aim);
-    camera.lookAt(aim);
+    const { position, target } = cameraAt(frameTime(frame, options.fps) / duration, aim, baseOffset, move, lift);
+    camera.position.copy(position);
+    camera.lookAt(target);
     camera.updateMatrixWorld(true);
   }
   // Control passes: same character state and camera, different shading.

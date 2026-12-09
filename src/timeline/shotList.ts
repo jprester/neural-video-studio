@@ -4,6 +4,7 @@
 // the GPU. Shots are generated in Wan-sized chunks (81 frames, 5-frame
 // overlap) and trimmed to their duration in the edit.
 import type { ReferenceOptions } from "../rendering/realistic";
+import { DEFAULT_AMOUNT, describeCamera, type CameraPath } from "../cinematography/moves";
 
 export const CHUNK_FRAMES = 81;
 export const CHUNK_OVERLAP = 5;
@@ -26,8 +27,17 @@ export interface Shot {
   /** Motion playback rate (1 = as captured), e.g. to match a move to the BPM. */
   speed?: number;
   framing?: Framing;
-  camera?: "static" | "orbit";
+  /** Camera move (src/cinematography/moves.ts): static, orbit, push, pull,
+   * crane or truck. */
+  camera?: CameraPath;
   orbitDegrees?: number;
+  /** Move size: orbit/crane degrees, push/pull fraction, truck metres. */
+  cameraAmount?: number;
+  /** When the move runs, as fractions of the shot (e.g. 0.5–1: second half). */
+  cameraFrom?: number;
+  cameraTo?: number;
+  /** Full-frame focal length in mm: 24 wide, ~42 default, 85+ telephoto. */
+  lens?: number;
   inPlace?: boolean;
   /** Rig for this shot, overriding the production's `character`, e.g. a
    * realistic head for close-ups (SCAIL reads the rendered previs). */
@@ -218,6 +228,10 @@ export function validateProduction(input: Production) {
     if (!s.action) errors.push(`${s.id}: action is required`);
     if (s.facePass && ((s.framing ?? "full") !== "full" || s.renderer === "i2v"))
       errors.push(`${s.id}: facePass is for full-body SCAIL shots`);
+    if (s.camera && !(s.camera in DEFAULT_AMOUNT)) errors.push(`${s.id}: unknown camera move ${s.camera}`);
+    const from = s.cameraFrom ?? 0, to = s.cameraTo ?? 1;
+    if (!(from >= 0 && to <= 1 && from < to)) errors.push(`${s.id}: need 0 <= cameraFrom < cameraTo <= 1`);
+    if (s.lens !== undefined && !(s.lens >= 12 && s.lens <= 300)) errors.push(`${s.id}: lens must be 12–300 mm`);
     for (const e of s.extras ?? []) {
       if (!Number.isFinite(e.x)) errors.push(`${s.id}: each extra needs an x position`);
       if (!(e.motion ?? s.motion)?.endsWith(".bvh")) errors.push(`${s.id}: extras need .bvh motion`);
@@ -275,6 +289,10 @@ export function shotRenderOptions(
     fitModes: ["native"],
     cameraPath: shot.camera ?? "static",
     orbitDegrees: shot.orbitDegrees ?? 30,
+    ...(shot.cameraAmount !== undefined ? { cameraAmount: shot.cameraAmount } : {}),
+    cameraFrom: shot.cameraFrom ?? 0,
+    cameraTo: shot.cameraTo ?? 1,
+    ...(shot.lens ? { lens: shot.lens } : {}),
     framing: shot.framing ?? "full",
     animationStart: shot.start ?? 0,
     animationSpeed: shot.speed ?? 1,
@@ -310,6 +328,10 @@ export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(
     "--frames", String(frames),
     "--camera", shot.camera ?? "static",
     "--orbit-degrees", String(shot.orbitDegrees ?? 30),
+    ...(shot.cameraAmount !== undefined ? ["--camera-amount", String(shot.cameraAmount)] : []),
+    ...(shot.cameraFrom ? ["--camera-from", String(shot.cameraFrom)] : []),
+    ...(shot.cameraTo !== undefined && shot.cameraTo !== 1 ? ["--camera-to", String(shot.cameraTo)] : []),
+    ...(shot.lens ? ["--lens", String(shot.lens)] : []),
     "--framing", shot.framing ?? "full",
     "--animation-start", String(shot.start ?? 0),
     "--animation-speed", String(shot.speed ?? 1),
@@ -340,7 +362,15 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
   const n = people.length;
   const framing =
     shot.framing === "closeup" ? "a chest-up close-up" : shot.framing === "medium" ? "a waist-up medium shot" : "a full-body shot";
-  const camera = shot.camera === "orbit" ? ", the camera slowly orbiting around them" : ", static camera";
+  const camera = `, ${describeCamera(
+    {
+      path: shot.camera ?? "static",
+      amount: shot.cameraAmount ?? (shot.camera === "orbit" ? shot.orbitDegrees : undefined),
+      from: shot.cameraFrom,
+      to: shot.cameraTo,
+    },
+    shot.lens,
+  )}`;
   const who = people
     .map((person, k) => {
       const look = looks[person.id];
