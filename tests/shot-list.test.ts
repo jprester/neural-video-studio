@@ -135,3 +135,11 @@ test("extras need enough cast members", () => {
     /1 extras need 2 cast members/,
   );
 });
+
+test("hosted prompts name left and right as seen on screen, flipped from behind", () => {
+  const p = validateProduction({ ...base, fps: 24, cast: ["emma", "maya", "scarlett"],
+    shots: [{ id: "t", motion: "m.bvh", duration: 2, action: "a", azimuth: 180, extras: [{ x: -1.2 }, { x: 1.2 }] }] });
+  const prompt = hostedPrompt(p, p.shots[0]!, { emma: "red", maya: "yellow", scarlett: "striped" });
+  assert.match(prompt, /the right one is the woman from Image 2 \(yellow\)/);
+  assert.match(prompt, /seen from behind/);
+});

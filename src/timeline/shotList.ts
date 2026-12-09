@@ -379,7 +379,10 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
   const first = kind === "still" ? 2 : 1;
   const cast = shotCast(p, shot);
   const people = [{ id: cast[0]!, x: 0 }, ...(shot.extras ?? []).map((e, i) => ({ id: cast[i + 1]!, x: e.x }))];
-  const order = [...people].sort((a, b) => a.x - b.x);
+  // Left/right as seen on screen: a camera turned around the stage (azimuth)
+  // sees the line from another side, and from behind its order flips.
+  const turn = Math.cos(((shot.azimuth ?? 0) * Math.PI) / 180) < 0 ? -1 : 1;
+  const order = [...people].sort((a, b) => turn * (a.x - b.x));
   const places = placeNames(people.length);
   const n = people.length;
   const az = Math.abs(shot.azimuth ?? 0);
