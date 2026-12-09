@@ -15,6 +15,8 @@ export interface StoryboardShot {
   cast: string[];
   prompt: string;
   usd: number;
+  /** A photo of the shot (storyboard still), if one was made. */
+  still?: string;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -57,6 +59,7 @@ export async function writeStoryboard(p: Production, name: string, out: string, 
   <header><span class="n">${i + 1}</span><h2>${esc(s.shot.id)}</h2>
     <span class="time">${clock(start)}–${clock(end)} · ${(s.frames / fps).toFixed(1)} s${bars ? ` · ${bars}` : ""}</span>
     ${section ? `<span class="tag">${esc(section.label)}</span>` : ""}</header>
+  ${s.still ? `<img class="still" src="stills/${path.basename(s.still)}" alt="">` : ""}
   <div class="frames">${thumbs.map((t) => `<img src="${t}" alt="">`).join("")}</div>
   <dl>
     <dt>Framing</dt><dd>${s.shot.framing ?? "full"}</dd>
@@ -84,6 +87,7 @@ export async function writeStoryboard(p: Production, name: string, out: string, 
   .n { font-weight: 700; color: #999; } h2 { font-size: 17px; margin: 0; } .time { color: #666; }
   .tag { background: #eee; border-radius: 10px; padding: 1px 9px; font-size: 13px; }
   .frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; } .frames img { width: 100%; border-radius: 4px; }
+  .still { width: 100%; max-width: 1100px; display: block; margin: 10px 0 0; border-radius: 6px; }
   dl { display: grid; grid-template-columns: 90px 1fr; gap: 2px 12px; margin: 0; } dt { color: #888; }
   details { margin-top: 8px; color: #555; font-size: 13px; }
 </style></head><body><main>

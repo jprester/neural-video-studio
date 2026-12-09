@@ -364,8 +364,11 @@ function placeNames(n: number) {
   return Array.from({ length: n }, (_, i) => `${i + 1}${["st", "nd", "rd"][i] ?? "th"} from the left`);
 }
 /** Edit prompt for a hosted video-to-video render: Video 1 is the shot's previs,
- * Image k is cast[k-1]'s character sheet (looks: character id → description). */
-export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, string>) {
+ * Image k is cast[k-1]'s character sheet (looks: character id → description).
+ * kind "still": a storyboard photo of the shot, where Image 1 is a previs frame
+ * and the sheets follow from Image 2. */
+export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, string>, kind: "video" | "still" = "video") {
+  const first = kind === "still" ? 2 : 1;
   const cast = shotCast(p, shot);
   const people = [{ id: cast[0]!, x: 0 }, ...(shot.extras ?? []).map((e, i) => ({ id: cast[i + 1]!, x: e.x }))];
   const order = [...people].sort((a, b) => a.x - b.x);
@@ -387,10 +390,26 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
       const look = looks[person.id];
       if (!look) throw new Error(`no look for cast member ${person.id}`);
       const place = n === 1 ? "" : `the ${places[order.indexOf(person)]} one is `;
-      return `${place}the woman from Image ${k + 1} (${look})`;
+      return `${place}the woman from Image ${k + first} (${look})`;
     })
     .join(", ");
   const figures = n === 1 ? "a red mannequin" : `${n} red mannequins`;
+  const lookLine = p.look
+    ? [`The room, its windows, light and colors are exactly as in Image ${n + first}; ignore any people in Image ${n + first}.`]
+    : [];
+  if (kind === "still") {
+    const glass = describeCamera({ path: "static" }, shot.lens).replace(/^static camera,? ?/, "");
+    return [
+      `Image 1 is a frame from a 3D animation preview: ${framing} of ${figures} dancing${glass ? `, ${glass}` : ""}.`,
+      `Create a photorealistic photograph with exactly the same composition, camera angle, framing, poses and positions as Image 1.`,
+      `Replace ${n === 1 ? "the mannequin with a real woman" : "the mannequins with real women"}: ${who}.`,
+      `Keep each face, hair and outfit exactly as in ${n === 1 ? "her image" : "their image"}, natural sharp faces.`,
+      `Action: ${shot.action}.`,
+      `Setting: ${shot.scene ?? p.scene}`,
+      ...lookLine,
+      `Natural photo, sharp focus.`,
+    ].join(" ");
+  }
   return [
     `Video 1 is a 3D animation preview: ${framing} of ${figures} dancing${camera}.`,
     `Keep the body motion, timing, poses, positions, framing and camera of Video 1 exactly.`,
@@ -398,9 +417,7 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
     `Keep each face, hair and outfit exactly as in ${n === 1 ? "the image" : "their image"}, natural sharp faces.`,
     `Action: ${shot.action}.`,
     `Setting: ${shot.scene ?? p.scene}`,
-    ...(p.look
-      ? [`The room, its windows, light and colors are exactly as in Image ${n + 1}; ignore any people in Image ${n + 1}.`]
-      : []),
+    ...lookLine,
     `Photorealistic, natural lighting, smooth motion.`,
   ].join(" ");
 }

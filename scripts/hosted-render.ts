@@ -36,11 +36,13 @@ const flag = (name: string) => {
 };
 const file = args[0];
 if (!file || file.startsWith("--")) throw new Error("usage: shots:hosted shots/NAME.json --max-usd N [--only ids] [--dry-run]");
-// --storyboard writes the storyboard page and spends nothing.
-const storyboard = args.includes("--storyboard");
+// --storyboard writes the storyboard page and spends nothing. --stills IDS|all
+// adds a photo of each chosen shot (Nano Banana 3, ~$0.05 each; needs --max-usd).
+const stillsFor = flag("--stills")?.split(",");
+const storyboard = args.includes("--storyboard") || !!stillsFor;
 const dryRun = args.includes("--dry-run") || storyboard;
 const maxUsd = Number(flag("--max-usd") ?? 0);
-if (!dryRun && !(maxUsd > 0)) throw new Error("--max-usd required (or --dry-run)");
+if ((!dryRun || stillsFor) && !(maxUsd > 0)) throw new Error("--max-usd required (or --dry-run / --storyboard)");
 const model = flag("--model") ?? "alibaba/happywan";
 const resolution = flag("--resolution") ?? "720p";
 const only = flag("--only")?.split(",");
@@ -118,8 +120,32 @@ const total = todo.reduce((t, s) => t + shotUsd(s), 0);
 for (const s of todo) console.log(`\n${s.id} (${(s.frames / production.fps).toFixed(2)} s, ≈ $${shotUsd(s).toFixed(2)}):\n  ${s.prompt}`);
 console.log(`\n${todo.length} shot(s) to render with ${model} at ${resolution}: ≈ $${total.toFixed(2)}${dryRun ? "" : ` (cap $${maxUsd})`}`);
 console.log(`previs: ${shots.map((s) => s.previs).join("\n        ")}`);
+const stills: Record<string, string> = {};
 if (storyboard) {
-  await mkdir(path.join(out, "storyboard"), { recursive: true });
+  await mkdir(path.join(out, "storyboard", "stills"), { recursive: true });
+  // Existing stills for the shots as they are now; new ones when asked for.
+  const stillJobs = shots.map((s, i) => {
+    const shot = production.shots[i]!;
+    const prompt = hostedPrompt(production, shot, looks, "still");
+    const tag = createHash("sha1").update(JSON.stringify({ key: s.key, prompt, refs: s.refs })).digest("hex").slice(0, 8);
+    return { s, prompt, file: path.join(out, "storyboard", "stills", `${s.id}-${tag}.png`) };
+  });
+  const wanted = stillJobs.filter((j) => stillsFor && (stillsFor.includes("all") || stillsFor.includes(j.s.id)) && !existsSync(j.file));
+  const stillUsd = 0.05 * wanted.length;
+  if (wanted.length) console.log(`\n${wanted.length} still(s) ≈ $${stillUsd.toFixed(2)} (cap $${maxUsd})`);
+  if (stillUsd > maxUsd) throw new Error(`stills estimate $${stillUsd.toFixed(2)} exceeds --max-usd ${maxUsd}`);
+  for (const j of wanted) {
+    const frame = j.file.replace(/\.png$/, "-previs.png");
+    ffmpeg(["-y", "-i", j.s.previs, "-vf", `select=eq(n\\,${Math.floor(j.s.frames / 2)})`, "-frames:v", "1", frame]);
+    const r = spawnSync(
+      "node",
+      ["--import", "tsx", "scripts/openrouter-image.ts", j.file, j.prompt, frame, ...j.s.refs, "--aspect", "16:9",
+        ...(existsSync(".env") ? ["--env-file", ".env"] : [])],
+      { stdio: "inherit" },
+    );
+    if (r.status !== 0) console.log(`${j.s.id}: still failed (skipped)`);
+  }
+  for (const j of stillJobs) if (existsSync(j.file)) stills[j.s.id] = j.file;
   if (production.look)
     ffmpeg(["-y", "-i", path.join(mediaRoot, production.look), "-vf", "scale=560:-2", "-q:v", "3", path.join(out, "storyboard", "look.jpg")]);
   let at = 0;
@@ -137,6 +163,7 @@ if (storyboard) {
         cast: shotCast(production, shot),
         prompt: s.prompt,
         usd: shotUsd(s),
+        still: stills[s.id],
       };
       at += s.frames;
       return entry;
