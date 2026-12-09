@@ -192,30 +192,37 @@ for (const s of todo) {
   if (r.status !== 0) throw new Error(`${s.id}: hosted render failed; rerun to retry or collect it`);
 }
 
-// 4. Assemble once every shot has a render: retime each to its exact cut length.
+// 4. Assemble: retime each render to its exact cut length. Until every shot is
+// rendered, the previs fills the gaps (a work-in-progress cut, to judge each
+// finished section in context); the final cut needs every render.
 const missing = shots.filter((s) => !existsSync(output(s)));
-if (missing.length) {
-  console.log(`\nnot assembled: no render yet for ${missing.map((s) => s.id).join(", ")}`);
-  process.exit(0);
-}
-const { width, height } = probe(output(shots[0]!));
+const rendered = shots.filter((s) => existsSync(output(s)));
+if (!rendered.length) process.exit(0);
+const partial = missing.length > 0;
+if (partial) console.log(`\nprevis stands in for: ${missing.map((s) => s.id).join(", ")}`);
+const source = (s: HostedShot) => (existsSync(output(s)) ? output(s) : s.previs);
+const { width, height } = probe(output(rendered[0]!));
 const fps = production.fps;
 const filters = shots.map((s, i) => {
-  const got = probe(output(s)).frames ?? s.frames;
+  const got = probe(source(s)).frames ?? s.frames;
   // Stretch the clip over its slot, then pin the exact frame count.
-  return `[${i}:v]setpts=N*${s.frames / got}/(${fps}*TB),fps=${fps}:round=near,scale=${width}:${height},` +
+  return `[${i}:v]setpts=N*${s.frames / got}/(${fps}*TB),fps=${fps}:round=near,scale=${width}:${height},setsar=1,` +
     `tpad=stop_mode=clone:stop=${s.frames},trim=end_frame=${s.frames},setpts=PTS-STARTPTS[v${i}]`;
 });
 const expected = shots.reduce((t, s) => t + s.frames, 0);
-const final = path.join(out, "final.mp4");
+const final = path.join(out, partial ? "work-in-progress.mp4" : "final.mp4");
 ffmpeg([
-  "-y", ...shots.flatMap((s) => ["-i", output(s)]),
+  "-y", ...shots.flatMap((s) => ["-i", source(s)]),
   "-filter_complex", `${filters.join(";")};${shots.map((_, i) => `[v${i}]`).join("")}concat=n=${shots.length}:v=1:a=0[out]`,
   "-map", "[out]", "-r", String(fps), "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", final,
 ]);
 const got = probe(final).frames;
-if (got !== expected) throw new Error(`final.mp4 has ${got} frames, expected ${expected}`);
+if (got !== expected) throw new Error(`${path.basename(final)} has ${got} frames, expected ${expected}`);
 await addSoundtrack(final, production, expected);
+if (partial) {
+  console.log(final);
+  process.exit(0);
+}
 const previsCut = path.join(out, "previs.mp4");
 ffmpeg([
   "-y", ...shots.flatMap((s) => ["-i", s.previs]),
