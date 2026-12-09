@@ -41,6 +41,9 @@ export interface Shot {
   lens?: number;
   /** Camera height above the floor in metres (low angles), e.g. 0.4. */
   cameraHeight?: number;
+  /** Camera distance as a fraction of the framing's own (0.7 = closer,
+   * e.g. a tight full-body shot of one performer). */
+  distance?: number;
   /** Slow motion: the motion plays at this fraction of its speed (e.g. 0.5)
    * and hosted prompts ask for slow motion; the shot keeps its length. */
   slowmo?: number;
@@ -245,6 +248,7 @@ export function validateProduction(input: Production) {
     const from = s.cameraFrom ?? 0, to = s.cameraTo ?? 1;
     if (!(from >= 0 && to <= 1 && from < to)) errors.push(`${s.id}: need 0 <= cameraFrom < cameraTo <= 1`);
     if (s.lens !== undefined && !(s.lens >= 12 && s.lens <= 300)) errors.push(`${s.id}: lens must be 12–300 mm`);
+    if (s.distance !== undefined && !(s.distance >= 0.2 && s.distance <= 3)) errors.push(`${s.id}: distance must be 0.2–3`);
     for (const e of s.extras ?? []) {
       if (!Number.isFinite(e.x)) errors.push(`${s.id}: each extra needs an x position`);
       if (!(e.motion ?? s.motion)?.endsWith(".bvh")) errors.push(`${s.id}: extras need .bvh motion`);
@@ -308,6 +312,7 @@ export function shotRenderOptions(
     cameraTo: shot.cameraTo ?? 1,
     ...(shot.lens ? { lens: shot.lens } : {}),
     ...(shot.cameraHeight !== undefined ? { cameraHeight: shot.cameraHeight } : {}),
+    ...(shot.distance !== undefined ? { distance: shot.distance } : {}),
     framing: shot.framing ?? "full",
     animationStart: shot.start ?? 0,
     animationSpeed: (shot.speed ?? 1) * (shot.slowmo ?? 1),
@@ -348,6 +353,7 @@ export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(
     ...(shot.cameraTo !== undefined && shot.cameraTo !== 1 ? ["--camera-to", String(shot.cameraTo)] : []),
     ...(shot.lens ? ["--lens", String(shot.lens)] : []),
     ...(shot.cameraHeight !== undefined ? ["--camera-height", String(shot.cameraHeight)] : []),
+    ...(shot.distance !== undefined ? ["--distance", String(shot.distance)] : []),
     "--framing", shot.framing ?? "full",
     "--animation-start", String(shot.start ?? 0),
     "--animation-speed", String((shot.speed ?? 1) * (shot.slowmo ?? 1)),

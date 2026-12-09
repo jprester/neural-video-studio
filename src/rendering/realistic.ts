@@ -46,6 +46,8 @@ export interface ReferenceOptions {
   /** Camera height above the floor in metres, keeping its horizontal distance
    * (e.g. 0.4 for a low angle that shows squat depth). Legs framing: 0.35. */
   cameraHeight?: number;
+  /** Camera distance as a fraction of the framing's own (0.7 = closer). */
+  distance?: number;
   /** Camera tilt above the horizon, degrees (looks down at the subject). */
   elevation?: number;
   /** Turn the camera around the performer (degrees, + = toward her right). */
@@ -230,7 +232,7 @@ export async function createRealisticRenderer(
   const baseOffset = camera.position
     .clone()
     .sub(center)
-    .multiplyScalar(closeup ? 0.3 : medium ? 0.42 : legs ? 0.5 : 1);
+    .multiplyScalar((closeup ? 0.3 : medium ? 0.42 : legs ? 0.5 : 1) * (options.distance ?? 1));
   // Medium shots: camera near eye level, tilted down to the chest. A level
   // camera at chest height looks up at the face, which reads as a downcast
   // gaze in neural renders.
