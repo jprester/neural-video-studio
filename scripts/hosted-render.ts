@@ -47,6 +47,7 @@ const storyboard = args.includes("--storyboard") || !!stillsFor;
 const dryRun = args.includes("--dry-run") || storyboard;
 const maxUsd = Number(flag("--max-usd") ?? 0);
 if ((!dryRun || stillsFor) && !(maxUsd > 0)) throw new Error("--max-usd required (or --dry-run / --storyboard)");
+const MIN_INPUT_SECONDS = 2;
 const provider = flag("--provider") ?? "openrouter";
 if (provider !== "openrouter" && provider !== "fal") throw new Error("--provider openrouter|fal");
 const model = flag("--model") ?? "alibaba/happywan";
@@ -82,18 +83,21 @@ const previous = existsSync(manifestPath)
   ? (JSON.parse(await readFile(manifestPath, "utf8")) as { shots: { id: string; key: string; previs: string }[] })
   : { shots: [] };
 const hashFile = async (f: string) => createHash("sha1").update(await readFile(path.join(assetRoot, f))).digest("hex");
-interface HostedShot { id: string; key: string; previs: string; frames: number; label: string; labels: string[]; prompt: string; refs: string[]; seed: number }
+interface HostedShot { id: string; key: string; previs: string; frames: number; previsFrames: number; label: string; labels: string[]; prompt: string; refs: string[]; seed: number }
 const shots: HostedShot[] = [];
 for (const shot of production.shots) {
   const frames = cutFrames(shot, production.fps);
-  const exportArgs = shotExportArgs(production, shot, frames);
+  // fal takes at least 2 s of input video: a shorter cut (one bar) renders its
+  // previs a little longer and the extra frames are trimmed at assembly.
+  const previsFrames = Math.max(frames, Math.ceil(MIN_INPUT_SECONDS * production.fps));
+  const exportArgs = shotExportArgs(production, shot, previsFrames);
   const motions = [shot.motion, ...(shot.extras ?? []).map((e) => e.motion ?? shot.motion)];
   const key = JSON.stringify({ exportArgs, motions: await Promise.all(motions.map(hashFile)) });
   const cached = previous.shots.find((s) => s.id === shot.id && s.key === key && existsSync(s.previs));
   let previs: string;
   if (cached) previs = cached.previs;
   else {
-    console.log(`${shot.id}: rendering previs (${frames} frames)`);
+    console.log(`${shot.id}: rendering previs (${previsFrames} frames)`);
     const r = spawnSync(
       "yarn",
       ["-s", "tsx", "scripts/export-passes.ts", ...exportArgs, "--passes", "rgb", "--label", `${name}-${shot.id}`,
@@ -119,7 +123,7 @@ for (const shot of production.shots) {
     return `${name}-${shot.id}-${createHash("sha1").update(JSON.stringify({ key, prompt: promptFor(p), cast, seed, model: m, resolution, ...(lookHash ? { lookHash } : {}) })).digest("hex").slice(0, 8)}`;
   };
   const others = ["openrouter", "fal"].filter((p) => p !== provider).map(labelFor);
-  shots.push({ id: shot.id, key, previs, frames, label: labelFor(provider), labels: [labelFor(provider), ...others], prompt: promptFor(provider), refs, seed });
+  shots.push({ id: shot.id, key, previs, frames, previsFrames, label: labelFor(provider), labels: [labelFor(provider), ...others], prompt: promptFor(provider), refs, seed });
 }
 await writeJson(manifestPath, { createdAt: new Date().toISOString(), production: path.resolve(file), model, resolution, shots });
 
@@ -135,7 +139,7 @@ if (!Number.isFinite(perSecond)) throw new Error(`no ${resolution} price for ${m
 const output = (s: HostedShot) =>
   s.labels.map((l) => path.join(out, `${l}.mp4`)).find((f) => existsSync(f)) ?? path.join(out, `${s.label}.mp4`);
 const todo = shots.filter((s) => (!only || only.includes(s.id)) && !existsSync(output(s)));
-const shotUsd = (s: HostedShot) => Math.ceil(s.frames / production.fps) * perSecond;
+const shotUsd = (s: HostedShot) => Math.ceil(s.previsFrames / production.fps) * perSecond;
 const total = todo.reduce((t, s) => t + shotUsd(s), 0);
 for (const s of todo) console.log(`\n${s.id} (${(s.frames / production.fps).toFixed(2)} s, ≈ $${shotUsd(s).toFixed(2)}):\n  ${s.prompt}`);
 console.log(`\n${todo.length} shot(s) to render with ${modelId(provider)} at ${resolution}${provider === "fal" ? " (list price; fal promos may halve it)" : ""}: ≈ $${total.toFixed(2)}${dryRun ? "" : ` (cap $${maxUsd})`}`);
@@ -229,7 +233,8 @@ const fps = production.fps;
 const filters = shots.map((s, i) => {
   const got = probe(source(s)).frames ?? s.frames;
   // Stretch the clip over its slot, then pin the exact frame count.
-  return `[${i}:v]setpts=N*${s.frames / got}/(${fps}*TB),fps=${fps}:round=near,scale=${width}:${height},setsar=1,` +
+  // A render spans the whole previs (previsFrames); its first `frames` are the cut.
+  return `[${i}:v]setpts=N*${s.previsFrames / got}/(${fps}*TB),fps=${fps}:round=near,scale=${width}:${height},setsar=1,` +
     `tpad=stop_mode=clone:stop=${s.frames},trim=end_frame=${s.frames},setpts=PTS-STARTPTS[v${i}]`;
 });
 const expected = shots.reduce((t, s) => t + s.frames, 0);
