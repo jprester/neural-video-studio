@@ -26,6 +26,7 @@ import {
 } from "../src/timeline/shotList";
 import { ffmpeg, probe, writeJson } from "./lib/media";
 import { addSoundtrack } from "./lib/music";
+import { writeStoryboard } from "./lib/storyboard";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -34,7 +35,9 @@ const flag = (name: string) => {
 };
 const file = args[0];
 if (!file || file.startsWith("--")) throw new Error("usage: shots:hosted shots/NAME.json --max-usd N [--only ids] [--dry-run]");
-const dryRun = args.includes("--dry-run");
+// --storyboard writes the storyboard page and spends nothing.
+const storyboard = args.includes("--storyboard");
+const dryRun = args.includes("--dry-run") || storyboard;
 const maxUsd = Number(flag("--max-usd") ?? 0);
 if (!dryRun && !(maxUsd > 0)) throw new Error("--max-usd required (or --dry-run)");
 const model = flag("--model") ?? "alibaba/happywan";
@@ -114,6 +117,32 @@ const total = todo.reduce((t, s) => t + shotUsd(s), 0);
 for (const s of todo) console.log(`\n${s.id} (${(s.frames / production.fps).toFixed(2)} s, ≈ $${shotUsd(s).toFixed(2)}):\n  ${s.prompt}`);
 console.log(`\n${todo.length} shot(s) to render with ${model} at ${resolution}: ≈ $${total.toFixed(2)}${dryRun ? "" : ` (cap $${maxUsd})`}`);
 console.log(`previs: ${shots.map((s) => s.previs).join("\n        ")}`);
+if (storyboard) {
+  await mkdir(path.join(out, "storyboard"), { recursive: true });
+  if (production.look)
+    ffmpeg(["-y", "-i", path.join(mediaRoot, production.look), "-vf", "scale=560:-2", "-q:v", "3", path.join(out, "storyboard", "look.jpg")]);
+  let at = 0;
+  const page = await writeStoryboard(
+    production,
+    name,
+    out,
+    shots.map((s, i) => {
+      const shot = production.shots[i]!;
+      const entry = {
+        shot,
+        startFrame: at,
+        frames: s.frames,
+        previs: s.previs,
+        cast: production.cast!.slice(0, 1 + (shot.extras?.length ?? 0)),
+        prompt: s.prompt,
+        usd: shotUsd(s),
+      };
+      at += s.frames;
+      return entry;
+    }),
+  );
+  console.log(`storyboard: ${page}`);
+}
 if (dryRun) process.exit(0);
 if (total > maxUsd) throw new Error(`estimate $${total.toFixed(2)} exceeds --max-usd ${maxUsd}`);
 

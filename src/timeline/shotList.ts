@@ -132,6 +132,9 @@ export interface Production {
    * light and palette, sent after the cast sheets so every shot shows the same
    * place (shots made up their own rooms, session 14). */
   look?: string;
+  /** Song structure in bars of the music (storyboards label each shot with
+   * its section; beat sections carry the workout, breaks the close-ups). */
+  sections?: { from: number; to: number; label: string; kind?: "beat" | "break" }[];
   shots: Shot[];
 }
 
