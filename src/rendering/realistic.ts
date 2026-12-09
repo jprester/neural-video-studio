@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createStudio } from "../scenes/studio";
+import { createStudio, ROOM } from "../scenes/studio";
 import { cameraAt, lensFov, type CameraMove, type CameraPath } from "../cinematography/moves";
 import { loadRig, normalizedCharacter, bindClip } from "../characters/skinned";
 import { joints } from "../characters/boneMap";
@@ -263,6 +263,19 @@ export async function createRealisticRenderer(
   };
   function placeCamera(frame: number) {
     const { position, target } = cameraAt(frameTime(frame, options.fps) / duration, aim, baseOffset, move, lift);
+    // Stay inside the room: a camera past a wall (e.g. a full shot from
+    // behind, the back wall 3 m away) moves toward its target until inside.
+    const margin = 0.15;
+    let t = 1;
+    const d = position.clone().sub(target);
+    const fit = (p: number, lo: number, hi: number, dp: number, tp: number) => {
+      if (p < lo + margin && dp < 0) t = Math.min(t, (lo + margin - tp) / dp);
+      if (p > hi - margin && dp > 0) t = Math.min(t, (hi - margin - tp) / dp);
+    };
+    fit(position.x, ROOM.minX, ROOM.maxX, d.x, target.x);
+    fit(position.z, ROOM.minZ, ROOM.maxZ, d.z, target.z);
+    fit(position.y, -Infinity, ROOM.maxY, d.y, target.y);
+    if (t < 1) position.copy(target).addScaledVector(d, Math.max(0.05, t));
     camera.position.copy(position);
     camera.lookAt(target);
     camera.updateMatrixWorld(true);

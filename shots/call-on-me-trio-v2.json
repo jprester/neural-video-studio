@@ -74,12 +74,12 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.5,
-          "z": -1.1
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.5,
-          "z": -1.1
+          "x": 1.25,
+          "z": -0.4
         }
       ],
       "elevation": 55,
@@ -118,11 +118,11 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.3,
+          "x": 1.25,
           "z": -0.4
         }
       ],
@@ -142,12 +142,12 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.05,
-          "z": -0.35
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.05,
-          "z": -0.35
+          "x": 1.25,
+          "z": -0.4
         }
       ],
       "framing": "medium",
@@ -166,17 +166,17 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.1,
-          "z": -0.8
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.1,
-          "z": 0.5
+          "x": 1.25,
+          "z": -0.4
         }
       ],
       "camera": "truck",
       "cameraAmount": 1.5,
-      "azimuth": -30,
+      "azimuth": -20,
       "action": "the three women jog in place with high knees in sync, full of energy"
     },
     {
@@ -190,11 +190,11 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.3,
+          "x": 1.25,
           "z": -0.4
         }
       ],
@@ -218,52 +218,52 @@
       "action": "she throws fast cross punches toward the camera, focused and smiling"
     },
     {
-      "id": "s08-trio-skater-hops-wide-orbit",
-      "motion": "animations/generated/kling-skater-hops-1.bvh",
-      "start": 0.3,
-      "speed": 0.943,
+      "id": "s08-trio-side-lunges-wide-orbit",
+      "motion": "animations/generated/kling-side-lunges-1.bvh",
+      "start": 0.15,
+      "speed": 1.158,
       "bars": 2,
       "duration": 0,
       "inPlace": true,
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.3,
+          "x": 1.25,
           "z": -0.4
         }
       ],
       "camera": "orbit",
       "orbitDegrees": 50,
       "lens": 24,
-      "action": "the three women hop side to side like speed skaters in sync, big energy"
+      "action": "the three women lunge side to side in sync, strong and smiling"
     },
     {
-      "id": "s09-legs-samba-behind",
-      "motion": "animations/generated/kling-samba-bounce-1.bvh",
-      "start": 0.2,
-      "speed": 0.965,
+      "id": "s09-trio-squat-press-low-behind",
+      "motion": "animations/generated/kling-squat-press-1.bvh",
+      "start": 0.3,
+      "speed": 0.921,
       "bars": 2,
       "duration": 0,
       "inPlace": true,
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
-          "z": 0.5
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.3,
-          "z": 0.5
+          "x": 1.25,
+          "z": -0.4
         }
       ],
-      "framing": "legs",
       "azimuth": 180,
-      "action": "the three women do a bouncy samba step in sync, seen from behind, sneakers on the wooden floor",
-      "lens": 30
+      "action": "the three women do deep squats in sync, pressing up on the beat, seen from behind",
+      "lens": 28,
+      "cameraHeight": 0.4
     },
     {
       "id": "s10-isabella-wipe-sweat-closeup",
@@ -293,11 +293,11 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.3,
+          "x": 1.25,
           "z": -0.4
         }
       ],
@@ -321,11 +321,11 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.4,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.4,
+          "x": 1.25,
           "z": -0.4
         }
       ],
@@ -351,12 +351,12 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.5,
-          "z": -1.1
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.5,
-          "z": -1.1
+          "x": 1.25,
+          "z": -0.4
         }
       ],
       "cast": [
@@ -413,12 +413,12 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.1,
-          "z": -0.8
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.1,
-          "z": 0.5
+          "x": 1.25,
+          "z": -0.4
         }
       ],
       "cast": [
@@ -442,11 +442,11 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.3,
+          "x": 1.25,
           "z": -0.4
         }
       ],
@@ -471,11 +471,11 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.3,
+          "x": -1.25,
           "z": -0.4
         },
         {
-          "x": 1.3,
+          "x": 1.25,
           "z": -0.4
         }
       ],
@@ -500,12 +500,12 @@
       "handContact": true,
       "extras": [
         {
-          "x": -1.05,
-          "z": -0.35
+          "x": -1.25,
+          "z": -0.4
         },
         {
-          "x": 1.05,
-          "z": -0.35
+          "x": 1.25,
+          "z": -0.4
         }
       ],
       "cast": [
