@@ -13,7 +13,7 @@
 // Output: ../../videos/neural-video-studio/productions/NAME/hosted/
 import path from "node:path";
 import { existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, rename } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -144,6 +144,11 @@ if (storyboard) {
       { stdio: "inherit" },
     );
     if (r.status !== 0) console.log(`${j.s.id}: still failed (skipped)`);
+    // The model may return JPEG data; store a real PNG under the .png name.
+    else if ((await readFile(j.file)).subarray(0, 2).equals(Buffer.from([0xff, 0xd8]))) {
+      ffmpeg(["-y", "-f", "jpeg_pipe", "-i", j.file, j.file + ".tmp.png"]);
+      await rename(j.file + ".tmp.png", j.file);
+    }
   }
   for (const j of stillJobs) if (existsSync(j.file)) stills[j.s.id] = j.file;
   if (production.look)
