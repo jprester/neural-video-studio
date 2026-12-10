@@ -120,6 +120,15 @@ One row per run. Details live in each run's `run.json`. Cost = GPU $/h × wall s
 | Date | GPU | $/h | Setup min | Total min | Total $ | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 
+## Hosted renders (HappyWan edit)
+
+Per-shot requests, prompts and costs are in each production's `hosted/ledger.json`; see [HOSTED_RENDER.md](HOSTED_RENDER.md).
+
+| Date | Production | Provider | Shots | Length | $ (list) | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | call-on-me-trio-v2 | OpenRouter (8) + fal (19) | 27 | 76 s | ≈ 5.94 + 10.40 | trio, one-bar cuts, slow-mo breaks; beat-exact. Light warmer from 0:15, where fal takes over |
+| 2026-12-09/10 | call-on-me-trio-v2 fixes | fal | 4 | – | 2.00 | 5a/5b high knees without hand contact (arms now pump instead of jerking onto the hips); 9b recast as Scarlett (no back-to-back Isabella solos); 8 with the fixed relaxed hands |
+
 ## Baselines (closed API, December 2026)
 
 Kling 2.6 Standard Motion Control via Fal: $0.07 per output second, 3 procedural takes. Adjusted joint error 0.024–0.026 torso lengths, angle error 3.1–4.6°, onset −33 ms. See [REPEATABILITY_EXPERIMENT.md](REPEATABILITY_EXPERIMENT.md).

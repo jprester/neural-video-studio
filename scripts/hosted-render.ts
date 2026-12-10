@@ -92,7 +92,7 @@ for (const shot of production.shots) {
   const previsFrames = Math.max(frames, Math.ceil(MIN_INPUT_SECONDS * production.fps));
   const exportArgs = shotExportArgs(production, shot, previsFrames);
   const motions = [shot.motion, ...(shot.extras ?? []).map((e) => e.motion ?? shot.motion)];
-  const key = JSON.stringify({ exportArgs, motions: await Promise.all(motions.map(hashFile)) });
+  const key = JSON.stringify({ exportArgs, motions: await Promise.all(motions.map(hashFile)), ...(shot.revision ? { revision: shot.revision } : {}) });
   const cached = previous.shots.find((s) => s.id === shot.id && s.key === key && existsSync(s.previs));
   let previs: string;
   if (cached) previs = cached.previs;

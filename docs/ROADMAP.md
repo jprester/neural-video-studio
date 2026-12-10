@@ -1,5 +1,7 @@
 # Roadmap
 
+**Current route, 8–10 December 2026:** the 3D previs is the source of choreography, camera and cut; HappyWan's edit task (OpenRouter or fal) renders it photoreal, shot by shot. Proven on a 76 s, 27-shot trio video cut on the beat (call-on-me-trio-v2). Next: a shareable video on the user's own track. See [HOSTED_RENDER.md](HOSTED_RENDER.md).
+
 **Direction change, 6 December 2026:** focus on open models on rented GPUs, conditioned on exact render passes from the engine, with lighter reproducible-experiment rigor. M3's render passes (masks, depth, projected joints) are pulled forward as the control inputs. See [OPEN_MODELS.md](OPEN_MODELS.md). Milestones below are kept for history.
 
 Current status: M1 validated. The original M2 mannequin experiment was no-go because Kling could not detect a complete upper body; its ordinary I2V output remains preserved. See docs/M2_EXPERIMENT.md.
