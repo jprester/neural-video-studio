@@ -265,3 +265,7 @@ Submission requires a new approval matching the exact correction hash, one reque
 This is a failed bounded repair experiment, not evidence that every editor fails. Stop prompt-only placement iteration here. The next proposed offline investigation is deterministic single-frame layout with a clean background and instructor matte, keeping identity/edges/shadows explicit; no compositing infrastructure or new downloads have been introduced. Earlier immutable plans and scores remain unchanged.
 
 `yarn test` covers mapping, ambiguity rejection, IK reach/lengths, deterministic native seeks, timestamp/frame-rate differences, known delay, proportions, confidence, budget guards, local image arguments, queue URL restrictions and measurement calibration. `yarn check:preview` and `yarn check:experiment` verify the preserved M1/M2 paths. Optional GLB conversion/validation commands and asset provenance are in [asset provenance](docs/ASSET_PROVENANCE.md). See [realistic-proxy validation](docs/REALISTIC_PROXY_VALIDATION.md) for the original outputs, measurements and framing decision.
+
+## License
+
+The code is released under the [MIT License](LICENSE). Third-party assets (Mixamo characters and animations, CMU motion capture, model weights) are not included and keep their own terms; see [asset provenance](docs/ASSET_PROVENANCE.md).
