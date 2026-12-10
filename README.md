@@ -2,10 +2,16 @@
 
 Code-first filmmaking: deterministic 3D previsualization followed by optional generative video rendering.
 
-**Current direction (December 2026):** open video models on rented GPUs, driven by exact control passes (mask, depth, 3D pose) rendered from the code-authored scene. See [open-model research](docs/OPEN_MODELS.md) and the [results log](docs/RESULTS_LOG.md). Quick start:
+**Current route (since 8 December 2026):** a code-authored 3D previs fixes choreography, timing and camera, cut on the music's bar lines; **HappyWan's edit task** (OpenRouter or fal) then restyles each shot into photoreal video with the cast's character sheets and one room image. Beat-exact, sharp faces, about $0.20 per finished second at 720p. See the [hosted render guide](docs/HOSTED_RENDER.md). The earlier open-model route (SCAIL-2 on rented GPUs, [open-model research](docs/OPEN_MODELS.md)) still works; all runs are in the [results log](docs/RESULTS_LOG.md). Quick start:
 
 ```sh
 yarn dev                              # shot-list previs player (shots/*.json), see docs/SHOT_LISTS.md
+yarn music:beats song.m4a             # tempo and first beat, for bar-length shots
+python3 scripts/splice-bars.py song.m4a edit.wav --bpm 126 --first-beat 0.298 --bars 0-23,52-77  # beat-exact shorter edit
+yarn shots:hosted shots/NAME.json --dry-run   # hosted route: previs, prompts and cost estimate (free)
+yarn shots:hosted shots/NAME.json --storyboard  # storyboard page (free)
+yarn shots:hosted shots/NAME.json --max-usd 20 --provider fal  # paid: HappyWan edit per shot, then final.mp4 (ask first)
+# GPU-pod route (SCAIL-2, docs/SHOT_LISTS.md):
 yarn shots:compile shots/golden-hour-v1.json   # passes + chunks + previs.mp4 + GPU session plan
 yarn comfy:batch PATH/session.json --server URL  # run a whole session plan on a ComfyUI pod
 yarn session pack  # pod bundle (bootstrap, setup-models, post, xfer, RIFE) as one base64 string

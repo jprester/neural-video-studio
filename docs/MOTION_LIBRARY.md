@@ -28,7 +28,7 @@ Rest poses differ between the CMU skeleton and Mixamo rigs, so copying local rot
 2. Pelvis and chest are aligned with an up/right basis (spine direction plus hip or shoulder line).
 3. Each limb segment (upper arm, forearm, thigh, shin, foot) and the neck are aimed along the source segment's world direction.
 
-The character keeps its own proportions. Not transferred: twist around a bone's own axis (forearm roll, head roll), fingers, and foot contact cleanup. Feet can slide slightly where the source and character leg ratios differ.
+The character keeps its own proportions. Not transferred: twist around a bone's own axis (forearm roll, head roll), fingers, and foot contact cleanup. Instead of finger motion the rig gets a fixed relaxed hand: a gentle curl per knuckle and the thumb tucked toward the palm (`fingerCurls` in `src/animation/bvhMotion.ts`). Mixamo FBX rigs hold a zero-length duplicate of each finger joint as its first child; the code skips it (before 9 December 2026 it didn't, so the curl silently did nothing and renders copied splayed rest-pose thumbs). Feet can slide slightly where the source and character leg ratios differ.
 
 ## Downloaded clips (107)
 

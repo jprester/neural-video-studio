@@ -1,5 +1,7 @@
 # Shot lists: from previs to a finished cut
 
+> The same shot lists also drive the **hosted route** (previs → HappyWan edit), the current way to finish a video: see [HOSTED_RENDER.md](HOSTED_RENDER.md) for its extra fields (cast, extras, look image, camera moves, slow motion, `revision`). This page covers the format and the GPU-pod (SCAIL-2) route.
+
 A production is one JSON file in `shots/`: a performer, a scene, and an ordered list of shots. Three commands turn it into video, and `yarn dev` previews it before any GPU time is spent.
 
 ```sh
@@ -55,9 +57,8 @@ Everything goes to `../../videos/neural-video-studio/productions/<name>/`.
 ## Not yet
 
 - Cuts are hard cuts.
-- There is no music track or beat alignment.
-- A shot has one performer.
-- Each shot starts from the reference image, so wardrobe and lighting continuity across shots rests on the reference and prompt.
+- On the SCAIL route, a shot has one performer, and each shot starts from the reference image, so wardrobe and lighting continuity rest on the reference and prompt. The hosted route has casts with backup dancers and a shared room image: see [HOSTED_RENDER.md](HOSTED_RENDER.md).
+- Music and beat-aligned cuts are supported (below).
 
 ## Music and cutting on the beat
 
@@ -99,4 +100,7 @@ The SCAIL jobs send the **rendered previs video** (`scail/driving.mp4`, the RGB 
 - `character`: the rig for this shot (e.g. a realistic head for close-ups).
 - `reference` / `scene`: replace reference views and the scene text for one shot (floor moves).
 - `smooth`: motion smoothing window in seconds; defaults to 0.15 for close-ups, which hides extraction jitter.
+- `handContact`: keep hands that touch the hips or thighs in the source on the rig's body. Leave it off for swinging arms (running, high knees): it snaps a passing hand onto the hip.
+- `revision`: bump to re-render a shot after a code fix the cache can't see (rig, retargeting).
+- Camera and cast fields (`camera`, `cameraAmount`, `lens`, `azimuth`, `distance`, `slowmo`, `extras`, `cast`, …): see [HOSTED_RENDER.md](HOSTED_RENDER.md).
 - Put an expression cue in every `action` ("smiling at the camera"): the best-rated shot so far had one.
