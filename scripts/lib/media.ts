@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, rename } from "node:fs/promises";
 import { createHash } from "node:crypto";
 export interface MediaInfo {
   width: number;
@@ -73,4 +73,12 @@ export function ffmpeg(args: string[]) {
     ["-hide_banner", "-loglevel", "error", "-nostdin", ...args],
     { stdio: "inherit" },
   );
+}
+
+export async function saveVideo(response: Response, file: string) {
+  if (!response.ok) throw Error("Video download failed: " + response.status);
+  const temp = file + "." + process.pid + ".mp4";
+  await writeFile(temp, Buffer.from(await response.arrayBuffer()));
+  if (!probe(temp).frames) throw Error("Empty video download");
+  await rename(temp, file);
 }

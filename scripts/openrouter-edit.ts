@@ -8,6 +8,7 @@
 //     --max-usd 1.1 [--model alibaba/happywan] [--resolution 720p] [--seed N] [--env-file .env]
 //     [--no-task] (model takes the video as a plain reference, no "edit" task)
 //     [--duration N] [--no-resolution] [--no-audio-field] [--est-usd X] (price formats the script can't read)
+import { saveVideo } from "./lib/media";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -99,7 +100,7 @@ if (done.status !== "completed") {
 const url = done.unsigned_urls?.[0] ?? `${API}/videos/${job.requestId}/content`;
 const file = path.join(outDir, `${label}.mp4`);
 const video = await fetch(url, url.startsWith(API) ? { headers } : {});
-await writeFile(file, Buffer.from(await video.arrayBuffer()));
+await saveVideo(video,file);
 Object.assign(job, { status: "done", video: file, usd: done.usage?.cost });
 await save();
 console.log(`saved ${file} (cost $${done.usage?.cost ?? "?"})`);

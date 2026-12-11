@@ -9,6 +9,8 @@ yarn dev                              # shot-list previs player (shots/*.json), 
 yarn music:beats song.m4a             # tempo and first beat, for bar-length shots
 python3 scripts/splice-bars.py song.m4a edit.wav --bpm 126 --first-beat 0.298 --bars 0-23,52-77  # beat-exact shorter edit
 yarn shots:hosted shots/NAME.json --dry-run   # hosted route: previs, prompts and cost estimate (free)
+yarn shots:hosted shots/NAME.json --model kling4-flash-edit --dry-run  # offline model comparison
+yarn shots:retime ../../videos/neural-video-studio/productions/NAME/hosted/hosted.json /tmp/NAME-retimed  # existing legacy cut, new directory
 yarn shots:hosted shots/NAME.json --storyboard  # storyboard page (free)
 yarn shots:hosted shots/NAME.json --max-usd 20 --provider fal  # paid: HappyWan edit per shot, then final.mp4 (ask first)
 # GPU-pod route (SCAIL-2, docs/SHOT_LISTS.md):
@@ -24,6 +26,8 @@ yarn export:passes --framing medium   # waist-up camera on the same performance 
 yarn export:passes --animation animations/cmu/14_06.bvh --animation-start 1   # CMU mocap clip, see docs/MOTION_LIBRARY.md
 yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --upload 1.inputs.file=... # run one workflow on a ComfyUI pod
 ```
+
+Hosted edits default to HappyWan on OpenRouter. The fal adapters also accept `--model happywan-prime`, `kling4-edit` and `kling4-flash-edit`. Stretch-to-fit remains the default. Use `--motion-timing` or the offline `shots:retime` command to try motion matching. New renders have separate caches in `hosted/PROVIDER/MODEL/RESOLUTION/`. **Use shots:retime on older manifests to reuse existing footage for free.** Starting a new hosted run can quote the entire production again. See the [render guide](docs/HOSTED_RENDER.md) for timing checks and model limits.
 
 The Kling/Fal experiment sections below are historical and remain reproducible.
 

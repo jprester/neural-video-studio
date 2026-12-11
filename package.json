@@ -49,6 +49,7 @@
     "music:beats": "python3 scripts/beats.py",
     "session": "tsx scripts/pod-session.ts",
     "wan:chain": "tsx scripts/wan-chain.ts",
+    "shots:retime": "tsx scripts/retime-hosted.ts",
     "shots:hosted": "tsx scripts/hosted-render.ts"
   }
 }
