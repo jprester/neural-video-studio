@@ -21,14 +21,13 @@ yarn shots:hosted shots/NAME.json --max-usd 2 --only s05a,s05b           # rende
 | happywan-prime | fal | 2–45 | 480p, 720p, 1080p | 50 |
 | kling4-flash-edit | fal | 3–20 | 720p | 10 |
 | kling4-edit | fal | 3–30 | 720p, 1080p | 10 |
-| flux31-edit | fal | 5–20, whole seconds | 720p, 1080p | 7 plus source video |
 
 ```sh
 yarn shots:hosted shots/NAME.json --model kling4-flash-edit --dry-run
-yarn shots:hosted shots/NAME.json --model flux31-edit --dry-run
+yarn shots:hosted shots/NAME.json --model happywan-prime --dry-run
 ```
 
-All adapters default to 720p. Kling requires both dimensions at least 700 px. The new fal routes have been tested offline only. FLUX uses reference-guided generation. Motion fidelity needs evaluation on real returns.
+All adapters default to 720p. Kling requires both dimensions at least 700 px. The new fal routes have been tested offline only. Motion fidelity needs evaluation on real returns.
 
 Dry runs need local assets, Chrome and FFmpeg. They use offline list-price estimates and require no keys. Paid runs need FAL_KEY for storage and OPENROUTER_API_KEY when using OpenRouter. Keys come from .env. OpenRouter pricing is refreshed before paid submission. The cap applies to estimated requests for this invocation. Stills are a separate paid operation and cannot be combined with --dry-run.
 
@@ -62,7 +61,7 @@ On top of the [shot-list format](SHOT_LISTS.md):
 - **Camera:** `camera` static/orbit/push/pull/crane/truck with `cameraAmount`, `cameraFrom`/`cameraTo` (when the move runs), `lens` (mm), `azimuth`, `elevation`, `cameraHeight` (m), `distance` (fraction of the framing's own). `framing` adds `legs` (low, close on legs and feet).
 - **`slowmo`:** the motion plays at this fraction of its speed and the prompt asks for slow motion; the shot keeps its length.
 - **`handContact`:** pins hands that touch the hips or thighs in the source onto the rig's body. Use it for hands-on-hips moves; **turn it off for swinging arms** (running, high knees): it snaps a passing hand onto the hip, and the render copies the jerk.
-- **`revision`** forces a fresh take. Changes to motion, rig, renderer code, export settings, reference image contents or submitted parameters also invalidate the corresponding cache. Only OpenRouter receives the seed.
+- **`revision`** forces a fresh take. Motion, rig, renderer and dependency changes can rebuild the free previs. Paid takes and storyboard stills remain reusable when the uploaded content and request settings are unchanged. Two independent 72-frame exports of s05a produced identical SHA-256 hashes on the same machine. Only OpenRouter receives the seed.
 
 ## Inputs, timing and existing footage
 
@@ -78,9 +77,11 @@ yarn shots:retime ../../videos/neural-video-studio/productions/call-on-me-trio-v
 
 This offline command checks shot IDs and cut lengths and uses the first available recorded label for each shot. It never submits jobs.
 
-Assembly compares frame differences in nine image regions on the production clock. It tests native speed and the returned/input duration ratio within 10%, with offsets up to two frames. A correction needs correlation of at least 0.55 and an improvement over the current choice greater than 0.05. Otherwise it keeps native timing. Positive lag removes leading frames. Missing edges use held frames. Review `timing.json` for weak matches, held edges and placeholders. Camera motion can dominate this heuristic. It cannot certify individual footfalls.
+Hosted assembly defaults to stretching the returned take across the padded input and trimming to the cut. For experimental motion matching, use `--motion-timing` on `shots:hosted` or the offline `shots:retime` command above. Placeholders are marked separately and never trigger review warnings.
 
-Validation on 11 December 2026 used the existing 27-shot trio renders. Assembly preserved 1,824 frames at 24 fps and 76 seconds of audio. It changed speed for 19 shots and flagged 10 for review. Run `yarn test` and `yarn build` for the regression suite and strict type check.
+Motion matching compares frame differences in nine image regions on the production clock. It tests native speed and the returned/input duration ratio within 10%, with offsets up to two frames. A correction needs correlation of at least 0.55 and an improvement over the current choice greater than 0.05. Otherwise it keeps native timing. Positive lag removes leading frames. Missing edges use held frames. Review `timing.json` for weak matches and held edges. Camera motion can dominate this heuristic. It cannot certify individual footfalls.
+
+Validation on 11 December 2026 used the existing 27-shot trio renders. Assembly preserved 1,824 frames at 24 fps and 76 seconds of audio. The motion option changed speed for 19 shots from native playback and flagged 10 for review. In the saved `hosted/motion-review-pr12/final-vs-previs.mp4` comparison, the raised knee at frame 404 of the full edit matched the previs better with the original stretch in s05a. Keep motion matching opt-in. Run `yarn test` and `yarn build` for the regression suite and strict type check.
 
 ## Planning the edit
 
@@ -102,7 +103,7 @@ python3 scripts/splice-bars.py "song.m4a" "song (edit).wav" --bpm 126 --first-be
 
 - **Splayed thumbs (fixed 2026-12-09):** extracted motion has no fingers, so the rig adds a relaxed curl and tucks the thumb toward the palm (`src/animation/bvhMotion.ts`). Mixamo FBX rigs carry a zero-length duplicate of each finger joint, which made the curl silently do nothing before; renders made earlier show flat hands with the thumb out. HappyWan copies the previs hands faithfully.
 - **Content filter (fal):** stricter than OpenRouter; neutral wording is applied automatically.
-- **Short returns** are checked against the previs before assembly. Inspect flagged shots in final-vs-previs.mp4.
+- **Short returns** can be checked against the previs using `--motion-timing`. Inspect flagged shots in final-vs-previs.mp4.
 
 ## Results
 

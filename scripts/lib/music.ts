@@ -5,7 +5,7 @@ import { rename } from "node:fs/promises";
 import type { Production } from "../../src/timeline/shotList";
 import { ffmpeg } from "./media";
 
-export async function addSoundtrack(video: string, production: Production, frames: number) {
+export async function addSoundtrack(video: string, production: Pick<Production, "fps" | "music">, frames: number) {
   const music = production.music;
   if (!music) return;
   const assetRoot = path.resolve(process.env.ASSET_ROOT || "../../assets");

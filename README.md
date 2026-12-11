@@ -27,7 +27,7 @@ yarn export:passes --animation animations/cmu/14_06.bvh --animation-start 1   # 
 yarn comfy:run --server URL --workflow workflows/scail2-animate.api.json --upload 1.inputs.file=... # run one workflow on a ComfyUI pod
 ```
 
-Hosted edits default to HappyWan on OpenRouter. The fal adapters also accept `--model happywan-prime`, `kling4-edit`, `kling4-flash-edit` and `flux31-edit`. New renders have separate caches in `hosted/PROVIDER/MODEL/RESOLUTION/`. **Use shots:retime on older manifests to reuse existing footage for free.** Starting a new hosted run can quote the entire production again. See the [render guide](docs/HOSTED_RENDER.md) for timing checks and model limits.
+Hosted edits default to HappyWan on OpenRouter. The fal adapters also accept `--model happywan-prime`, `kling4-edit` and `kling4-flash-edit`. Stretch-to-fit remains the default. Use `--motion-timing` or the offline `shots:retime` command to try motion matching. New renders have separate caches in `hosted/PROVIDER/MODEL/RESOLUTION/`. **Use shots:retime on older manifests to reuse existing footage for free.** Starting a new hosted run can quote the entire production again. See the [render guide](docs/HOSTED_RENDER.md) for timing checks and model limits.
 
 The Kling/Fal experiment sections below are historical and remain reproducible.
 

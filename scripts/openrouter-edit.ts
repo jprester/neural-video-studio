@@ -1,4 +1,3 @@
-import { saveVideo } from "./lib/media";
 // Video-to-video edit on OpenRouter (task "edit", e.g. alibaba/happywan): keep a
 // source clip's motion and camera, restyle the performer and scene from reference
 // images. Sources under 24 fps are resampled (the model's minimum). Inputs are hosted on fal storage for public HTTPS URLs (uploads are free).
@@ -9,6 +8,7 @@ import { saveVideo } from "./lib/media";
 //     --max-usd 1.1 [--model alibaba/happywan] [--resolution 720p] [--seed N] [--env-file .env]
 //     [--no-task] (model takes the video as a plain reference, no "edit" task)
 //     [--duration N] [--no-resolution] [--no-audio-field] [--est-usd X] (price formats the script can't read)
+import { saveVideo } from "./lib/media";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
