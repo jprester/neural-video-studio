@@ -1,3 +1,4 @@
+import { saveVideo } from "./lib/media";
 // Video-to-video edit on OpenRouter (task "edit", e.g. alibaba/happywan): keep a
 // source clip's motion and camera, restyle the performer and scene from reference
 // images. Sources under 24 fps are resampled (the model's minimum). Inputs are hosted on fal storage for public HTTPS URLs (uploads are free).
@@ -99,7 +100,7 @@ if (done.status !== "completed") {
 const url = done.unsigned_urls?.[0] ?? `${API}/videos/${job.requestId}/content`;
 const file = path.join(outDir, `${label}.mp4`);
 const video = await fetch(url, url.startsWith(API) ? { headers } : {});
-await writeFile(file, Buffer.from(await video.arrayBuffer()));
+await saveVideo(video,file);
 Object.assign(job, { status: "done", video: file, usd: done.usage?.cost });
 await save();
 console.log(`saved ${file} (cost $${done.usage?.cost ?? "?"})`);

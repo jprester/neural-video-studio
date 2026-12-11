@@ -1,4 +1,4 @@
-# Hosted render: previs → HappyWan edit
+# Hosted video editing
 
 The proven route since 8 December 2026: each shot's 3D previs (exact choreography, timing and camera) is restyled into photoreal video by **HappyWan's edit task**, with the cast's character sheets and one room image as references. The previs controls the motion and the cut, so the result is cut exactly on the beat, with sharp faces and no face pass, at about **$0.20 per finished second at 720p** (input plus output seconds). The other edit models we tried (Wan 3.0, Seedance 2.5 / 2.0 Mini, Runway Aleph 2, Flux Video Edit) were clearly worse, and prompt-only generation gives generic choreography. See [RESULTS_LOG.md](RESULTS_LOG.md).
 
@@ -13,7 +13,24 @@ yarn shots:hosted shots/NAME.json --max-usd 20 --provider fal             # rend
 yarn shots:hosted shots/NAME.json --max-usd 2 --only s05a,s05b           # render only some shots
 ```
 
-`--provider openrouter` (default, `alibaba/happywan`) or `fal` (`alibaba/happy-wan/edit-video`). Both need `FAL_KEY` (OpenRouter's route uses fal storage to upload the previs), and OpenRouter also needs `OPENROUTER_API_KEY`. Keys come from `.env`, which git ignores. A shot rendered on either provider counts as rendered. `--resolution 480p|720p|1080p` (default 720p). `--max-usd` caps the whole run; nothing is sent if the estimate is higher.
+## Choosing an adapter
+
+| --model | Provider | Source seconds | Supported output | Image limit |
+| --- | --- | --- | --- | --- |
+| happywan (default, also alibaba/happywan) | OpenRouter by default or fal | 2–45 | 480p, 720p, 1080p | 50 |
+| happywan-prime | fal | 2–45 | 480p, 720p, 1080p | 50 |
+| kling4-flash-edit | fal | 3–20 | 720p | 10 |
+| kling4-edit | fal | 3–30 | 720p, 1080p | 10 |
+| flux31-edit | fal | 5–20, whole seconds | 720p, 1080p | 7 plus source video |
+
+```sh
+yarn shots:hosted shots/NAME.json --model kling4-flash-edit --dry-run
+yarn shots:hosted shots/NAME.json --model flux31-edit --dry-run
+```
+
+All adapters default to 720p. Kling requires both dimensions at least 700 px. The new fal routes have been tested offline only. FLUX uses reference-guided generation. Motion fidelity needs evaluation on real returns.
+
+Dry runs need local assets, Chrome and FFmpeg. They use offline list-price estimates and require no keys. Paid runs need FAL_KEY for storage and OPENROUTER_API_KEY when using OpenRouter. Keys come from .env. OpenRouter pricing is refreshed before paid submission. The cap applies to estimated requests for this invocation. Stills are a separate paid operation and cannot be combined with --dry-run.
 
 **Never run a paid render without explicit approval of model, cost and cap.**
 
@@ -45,16 +62,25 @@ On top of the [shot-list format](SHOT_LISTS.md):
 - **Camera:** `camera` static/orbit/push/pull/crane/truck with `cameraAmount`, `cameraFrom`/`cameraTo` (when the move runs), `lens` (mm), `azimuth`, `elevation`, `cameraHeight` (m), `distance` (fraction of the framing's own). `framing` adds `legs` (low, close on legs and feet).
 - **`slowmo`:** the motion plays at this fraction of its speed and the prompt asks for slow motion; the shot keeps its length.
 - **`handContact`:** pins hands that touch the hips or thighs in the source onto the rig's body. Use it for hands-on-hips moves; **turn it off for swinging arms** (running, high knees): it snaps a passing hand onto the hip, and the render copies the jerk.
-- **`revision`:** previs and renders are cached by the export arguments and motion files. After a fix to rig or retargeting code, bump a shot's `revision` to render that shot again; other shots stay cached.
+- **`revision`** forces a fresh take. Changes to motion, rig, renderer code, export settings, reference image contents or submitted parameters also invalidate the corresponding cache. Only OpenRouter receives the seed.
 
-## What the script does
+## Inputs, timing and existing footage
 
-1. **Previs** per shot at exactly its cut length (one-bar shots render 2 s, fal's minimum input, and are trimmed at assembly). Cached in `hosted.json`.
-2. **Prompt:** the shot's camera and framing, the cast with each sheet's look, the action, and the room from the look image. On fal, `neutralWording` swaps phrases its content filter flags (hip sways, hands on hips, high-cut leotard, …) for neutral fitness wording.
-3. **Render** one shot at a time. `ledger.json` records every request, its prompt, cost and output, so a job that was already submitted is collected rather than sent again.
-4. **Assemble:** each render is retimed to its exact cut length and cut on the bar line, with the music. Until all shots are rendered, the previs stands in (`work-in-progress.mp4`). Then `final.mp4`, `previs.mp4` and `final-vs-previs.mp4`.
+The renderer exports the exact cut first. FFmpeg holds its final frame for up to three spare frames within the same started second, or longer to meet a minimum or whole-second constraint. This keeps camera timing independent of the model. Long holds may affect model output on very short shots.
 
-Everything goes to `../../videos/neural-video-studio/productions/NAME/hosted/`.
+Shared inputs live in `../../videos/neural-video-studio/productions/NAME/hosted/inputs/`. Each provider, model and resolution has its own `hosted/PROVIDER/MODEL/RESOLUTION/` directory, manifest, ledger, storyboard and final cut. A submitted request resumes by ID. Missing takes use previs in work-in-progress.mp4. A complete run produces final.mp4, previs.mp4 and final-vs-previs.mp4.
+
+**Previous mixed-provider ledgers stay in place.** A new hosted run starts a separate cache and can quote every shot again. To apply timing correction to an existing completed manifest, give an unused output directory and keep the original production JSON and music available.
+
+```sh
+yarn shots:retime ../../videos/neural-video-studio/productions/call-on-me-trio-v2/hosted/hosted.json /tmp/trio-retimed
+```
+
+This offline command checks shot IDs and cut lengths and uses the first available recorded label for each shot. It never submits jobs.
+
+Assembly compares frame differences in nine image regions on the production clock. It tests native speed and the returned/input duration ratio within 10%, with offsets up to two frames. A correction needs correlation of at least 0.55 and an improvement over the current choice greater than 0.05. Otherwise it keeps native timing. Positive lag removes leading frames. Missing edges use held frames. Review `timing.json` for weak matches, held edges and placeholders. Camera motion can dominate this heuristic. It cannot certify individual footfalls.
+
+Validation on 11 December 2026 used the existing 27-shot trio renders. Assembly preserved 1,824 frames at 24 fps and 76 seconds of audio. It changed speed for 19 shots and flagged 10 for review. Run `yarn test` and `yarn build` for the regression suite and strict type check.
 
 ## Planning the edit
 
@@ -76,7 +102,7 @@ python3 scripts/splice-bars.py "song.m4a" "song (edit).wav" --bpm 126 --first-be
 
 - **Splayed thumbs (fixed 2026-12-09):** extracted motion has no fingers, so the rig adds a relaxed curl and tucks the thumb toward the palm (`src/animation/bvhMotion.ts`). Mixamo FBX rigs carry a zero-length duplicate of each finger joint, which made the curl silently do nothing before; renders made earlier show flat hands with the thumb out. HappyWan copies the previs hands faithfully.
 - **Content filter (fal):** stricter than OpenRouter; neutral wording is applied automatically.
-- **Short returns:** HappyWan can return a few frames short; assembly retimes to the exact cut.
+- **Short returns** are checked against the previs before assembly. Inspect flagged shots in final-vs-previs.mp4.
 
 ## Results
 
