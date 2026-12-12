@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createStudio, ROOM } from "../scenes/studio";
 import { cameraAt, lensFov, type CameraMove, type CameraPath } from "../cinematography/moves";
 import { loadRig, normalizedCharacter, bindClip } from "../characters/skinned";
+import { dressProxy } from "../characters/enhancedProxy";
 import { joints } from "../characters/boneMap";
 import { nativeMotion, proceduralMotion } from "../animation/skinnedMotion";
 import { bvhMotion } from "../animation/bvhMotion";
@@ -19,6 +20,7 @@ import {
 } from "./passes";
 export interface ReferenceOptions {
   character: string;
+  proxyCast?: string[];
   animation: string;
   width: number;
   height: number;
@@ -99,6 +101,7 @@ export async function createRealisticRenderer(
   const scene = createStudio();
   const character = normalizedCharacter(await loadRig(options.character));
   scene.add(character.group);
+  const rigs = [character];
   // .bvh motion capture (e.g. CMU) is retargeted by segment direction; FBX
   // clips (Mixamo) bind natively.
   let native: (time: number) => void;
@@ -132,6 +135,7 @@ export async function createRealisticRenderer(
     const performer = normalizedCharacter(await loadRig(options.character));
     performer.group.position.set(extra.x, 0, extra.z ?? 0);
     scene.add(performer.group);
+    rigs.push(performer);
     extras.push({
       group: performer.group,
       motion: bvhMotion(performer, await new BVHLoader().loadAsync(extra.animation), {
@@ -180,6 +184,12 @@ export async function createRealisticRenderer(
     for (const g of performers) g.position.add(drop);
     for (const box of sampleBoxes) box.translate(drop);
     bounds.translate(drop);
+  }
+  // Accessories must not change camera fitting or floor correction.
+  if (options.proxyCast) {
+    if (options.proxyCast.length !== rigs.length)
+      throw new Error("Enhanced previs needs one cast name per performer");
+    options.proxyCast.forEach((role, i) => dressProxy(rigs[i]!, role));
   }
   const center = bounds.getCenter(new THREE.Vector3()),
     size = bounds.getSize(new THREE.Vector3());
@@ -342,13 +352,10 @@ export async function createRealisticRenderer(
     for (const o of hidden) o.visible = true;
     return null;
   }
-  function render(frame: number, mode: "native" | "procedural"): SkeletonFrame {
-    evaluate(frame, mode);
-    placeCamera(frame);
-    const box = new THREE.Box3().setFromObject(character.group, true);
+  function projectRig(rig: typeof character) {
     const values: SkeletonFrame["joints"] = {};
     for (const joint of joints) {
-      const bone = character.bones[joint];
+      const bone = rig.bones[joint];
       if (!bone) continue;
       const world = bone.getWorldPosition(new THREE.Vector3());
       const p = world.clone().project(camera);
@@ -357,6 +364,12 @@ export async function createRealisticRenderer(
         image: [(p.x + 1) / 2, (1 - p.y) / 2, p.z],
       };
     }
+    return values;
+  }
+  function render(frame: number, mode: "native" | "procedural"): SkeletonFrame {
+    evaluate(frame, mode);
+    placeCamera(frame);
+    const box = new THREE.Box3().setFromObject(character.group, true);
     let minY = Infinity,
       maxY = -Infinity;
     for (const x of [box.min.x, box.max.x])
@@ -376,7 +389,8 @@ export async function createRealisticRenderer(
     return {
       frame,
       time: frameTime(frame, options.fps),
-      joints: values,
+      joints: projectRig(character),
+      ...(extras.length ? { extraJoints: rigs.slice(1).map(projectRig) } : {}),
       bounds: { min: box.min.toArray(), max: box.max.toArray() },
       occupancy: maxY - minY,
       floorMin: box.min.y,

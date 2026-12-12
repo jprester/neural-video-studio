@@ -120,6 +120,29 @@ One row per run. Details live in each run's `run.json`. Cost = GPU $/h × wall s
 | Date | GPU | $/h | Setup min | Total min | Total $ | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 
+## Open renderer handoff · 12 December 2026
+
+Work branch `codex/enhanced-previs`, based on main through PR #12. Check
+`git status -sb` before editing the shared checkout. Update this log when a
+run finishes. Keep media, weights and run logs outside Git under the existing
+asset and video roots. Paths below are relative to
+`../../videos/neural-video-studio/experiments/`.
+
+| Stage | Status | Evidence |
+|---|---|---|
+| A/B · LTX | Local and cloud tests completed. The two-stage 1080 renders improved faces but still showed motion artifacts. | `ltx-layout-A/`, `ltx-cloud-s05b/RESULTS.md` |
+| C · independent stills | Three shots rendered. Costumes and room transferred. Fast faces degraded. | `ltx-C/BUILTIN.md`, `ltx-C/renders/RESULTS.md` |
+| D · layout geometry | D1–D8 complete. Gray Jeniffer improved silhouettes. Faces and hands still broke. HappyWan remains the production baseline. | `mesh-pilot/RESULTS.md`, `ltx-D/RESULTS.md`, `ltx-D/happywan/` |
+| E · JoyAI 1.1 | Package verified locally. GPU setup and output quality unverified at handoff. Check for existing outputs before renting. | `joyai-E/joyai-E.tar.gz`, expected outputs in `joyai-E/renders/` |
+
+Use the [Experiment E instructions](../scripts/joyai/HANDOFF.md) after separate
+budget approval. One operator handles rental, download and termination.
+Record the GPU, elapsed setup and render times, total cost, results and
+termination status here. Run the [local review](../README.md#joyai-pilot-experiment-e)
+after download. Compare against the actual HappyWan clips at normal speed.
+YuNet found a face in every solo frame, including visibly distorted ones.
+Neither landmark confidence nor small joint error implies production quality.
+
 ## Hosted renders (HappyWan edit)
 
 Per-shot requests, prompts and costs are in each production's `hosted/ledger.json`; see [HOSTED_RENDER.md](HOSTED_RENDER.md).
