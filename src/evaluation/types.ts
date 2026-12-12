@@ -19,6 +19,8 @@ export interface SkeletonFrame {
   frame: number;
   time: number;
   joints: Record<string, JointSample>;
+  /** In the same order as the shot’s extras. */
+  extraJoints?: Record<string, JointSample>[];
   bounds: { min: number[]; max: number[] };
   occupancy: number;
   floorMin: number;

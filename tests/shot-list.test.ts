@@ -150,3 +150,24 @@ test("neutral wording rewrites hip-focused phrasing and keeps the rest", () => {
   assert.equal(out, "the three women do side-to-side dance accents in sync with hands at their waist; red one-piece workout leotard");
   assert.equal(neutralWording("jumping jacks"), "jumping jacks");
 });
+
+test("enhanced X-Bot preview and export keep the same rig order, extras and motion", () => {
+  const shot = { ...base.shots[0]!, extras: [{ x: -1 }, { x: 1, motion: "n.bvh" }] };
+  const cast = ["emma", "scarlett", "isabella"];
+  const p = validateProduction({ ...base, character: "models/mixamo/X-Bot.fbx", cast, shots: [shot] });
+  const enhanced = { ...shot, enhancedProxy: true };
+  const url = (file: string) => "/assets/" + file;
+  const preview = shotRenderOptions(p, enhanced, url);
+  assert.deepEqual(preview, { ...shotRenderOptions(p, shot, url), proxyCast: cast });
+  assert.deepEqual(preview.extras?.map((e) => e.animation), [url("m.bvh"), url("n.bvh")]);
+  const args = shotExportArgs(p, enhanced);
+  const index = args.indexOf("--proxy-cast");
+  assert.deepEqual(args.splice(index, 2), ["--proxy-cast", cast.join(",")]);
+  assert.deepEqual(args, shotExportArgs(p, shot));
+  assert.match(hostedPrompt(p, enhanced, { emma: "red", scarlett: "striped", isabella: "gold" }), /3 costumed mannequins/);
+  const solo = { ...base.shots[0]!, enhancedProxy: true, cast: ["isabella"] };
+  assert.deepEqual(shotRenderOptions(p, solo, url).proxyCast, ["isabella"]);
+  assert.throws(() => validateProduction({ ...base, shots: [solo] }), /X-Bot/);
+  assert.throws(() => validateProduction({ ...p, shots: [{ ...solo, cast: [] }] }), /needs a cast/);
+  assert.throws(() => validateProduction({ ...p, shots: [{ ...solo, cast: ["unknown"] }] }), /needs a cast/);
+});

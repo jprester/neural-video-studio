@@ -15,6 +15,8 @@ export type ViewName = "front" | "side" | "back" | "closeup";
 /** legs: low camera close on legs and feet (hosted renders). */
 export type Framing = "full" | "medium" | "closeup" | "legs";
 export interface Shot {
+  /** Apply the cast-specific X-Bot costumes and head geometry. */
+  enhancedProxy?: boolean;
   id: string;
   /** Asset path under the asset root, e.g. animations/cmu/14_06.bvh. */
   motion: string;
@@ -257,6 +259,15 @@ export function validateProduction(input: Production) {
       if (!(e.motion ?? s.motion)?.endsWith(".bvh")) errors.push(`${s.id}: extras need .bvh motion`);
     }
     const cast = s.cast ?? p.cast ?? [];
+    if (s.enhancedProxy !== undefined && typeof s.enhancedProxy !== "boolean")
+      errors.push(`${s.id}: enhancedProxy must be a boolean`);
+    if (s.enhancedProxy) {
+      if (!/(^|\/)X-Bot\.fbx$/i.test(s.character ?? p.character))
+        errors.push(`${s.id}: enhancedProxy requires X-Bot.fbx`);
+      const roles = shotCast(p, s);
+      if (!roles.length || roles.some((name) => !["emma", "isabella", "scarlett"].includes(name)))
+        errors.push(`${s.id}: enhancedProxy needs a cast of emma, isabella or scarlett`);
+    }
     if (s.extras?.length && cast.length < 1 + s.extras.length)
       errors.push(`${s.id}: ${s.extras.length} extras need ${1 + s.extras.length} cast members`);
   }
@@ -300,6 +311,10 @@ export function shotRenderOptions(
   asset: (file: string) => string,
 ): ReferenceOptions {
   return {
+    ...(shot.enhancedProxy ? { proxyCast: shotCast(p, shot) } : {}),
+    ...(shot.extras?.length ? {
+      extras: shotExtras(shot).map((e) => ({ ...e, animation: asset(e.animation) })),
+    } : {}),
     character: asset(shot.character ?? p.character),
     animation: asset(shot.motion),
     width: p.width,
@@ -343,6 +358,7 @@ export const shotExtras = (shot: Shot) =>
 export function shotExportArgs(p: Production, shot: Shot, frames = renderFrames(shot, p.fps)) {
   return [
     "--mode", "native",
+    ...(shot.enhancedProxy ? ["--proxy-cast", shotCast(p, shot).join(",")] : []),
     "--character", shot.character ?? p.character,
     "--animation", shot.motion,
     "--width", String(p.width),
@@ -425,7 +441,8 @@ export function hostedPrompt(p: Production, shot: Shot, looks: Record<string, st
       return `${place}the woman from Image ${k + first} (${look})`;
     })
     .join(", ");
-  const figures = n === 1 ? "a red mannequin" : `${n} red mannequins`;
+  const style = shot.enhancedProxy ? "costumed" : "red";
+  const figures = n === 1 ? `a ${style} mannequin` : `${n} ${style} mannequins`;
   const lookLine = p.look
     ? [`The room, its windows, light and colors are exactly as in Image ${n + first}; ignore any people in Image ${n + first}.`]
     : [];

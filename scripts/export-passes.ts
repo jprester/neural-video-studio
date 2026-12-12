@@ -15,6 +15,7 @@ import { passNames, type PassName } from "../src/rendering/passes";
 
 const defaults: Record<string, string> = {
   "--mode": "procedural",
+  "--proxy-cast": "",
   "--camera": "static",
   "--orbit-degrees": "30",
   "--camera-amount": "",
@@ -117,6 +118,7 @@ try {
   await page.waitForFunction(() => !!window.reference);
   const options: ReferenceOptions = {
     character: assetUrl(assetRoot, get("--character")),
+    ...(get("--proxy-cast") ? { proxyCast: get("--proxy-cast").split(",") } : {}),
     animation: assetUrl(assetRoot, get("--animation")),
     width,
     height,
