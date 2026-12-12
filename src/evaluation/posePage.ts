@@ -8,7 +8,8 @@ import {
 declare global {
   interface Window {
     poseTool?: {
-      init(model: string): Promise<void>;
+      init(model: string, still?: boolean): Promise<void>;
+      still(png: string): Promise<Landmark[][]>;
       detect(
         png: string,
         timestampMs: number,
@@ -23,20 +24,28 @@ declare global {
 }
 let detector: PoseLandmarker;
 window.poseTool = {
-  async init(model) {
+  async init(model, still = false) {
     detector?.close();
     const files = await FilesetResolver.forVisionTasks(
       "/node_modules/@mediapipe/tasks-vision/wasm",
     );
     detector = await PoseLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: model, delegate: "CPU" },
-      runningMode: "VIDEO",
-      numPoses: 1,
+      runningMode: still ? "IMAGE" : "VIDEO",
+      numPoses: still ? 4 : 1,
       minPoseDetectionConfidence: 0.5,
       minPosePresenceConfidence: 0.5,
       minTrackingConfidence: 0.5,
       outputSegmentationMasks: false,
     });
+  },
+  async still(png) {
+    const img = new Image();
+    img.src = png;
+    await img.decode();
+    return detector.detect(img).landmarks.map((pose) =>
+      pose.map((p) => ({ ...p, visibility: p.visibility ?? 0, presence: p.presence ?? 0 })),
+    );
   },
   async detect(png, timestampMs, truth) {
     const img = new Image();
