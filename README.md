@@ -32,6 +32,76 @@ Hosted edits default to HappyWan on OpenRouter. The fal adapters also accept `--
 The Kling/Fal experiment sections below are historical and remain reproducible.
 
 
+### JoyAI pilot (Experiment E)
+
+From the repository root, use Node with the project's `tsx`, FFmpeg, ffprobe,
+tar and Python 3 with NumPy and Pillow. The input folders under
+`../../videos/neural-video-studio/experiments` are `ltx-enhanced` (original
+passes and pairs.json), `mesh-pilot` (clay exports), `ltx-C` (built-in
+references) and `ltx-D` (matching references and review footage).
+
+```sh
+python3 -B scripts/joyai/test_stream.py
+node --import tsx scripts/joyai/prepare.ts
+python3 ../../videos/neural-video-studio/experiments/joyai-E/bundle/run.py --check
+```
+
+Preparation writes `joyai-E/joyai-E.tar.gz` once and refuses to replace an
+existing bundle. The local checks cover frame ordering, padding, counts and
+input decoding. CUDA compilation and neural inference still require an
+authorized GPU session. See the [pod instructions](scripts/joyai/HANDOFF.md).
+After downloading all four verified MP4s into `joyai-E/renders`, run
+`node --import tsx scripts/joyai/compare.ts`. Review the two silent cuts in
+`joyai-E/review`. The top row shows JoyAI plain and clay. The bottom row
+shows LTX clay and the retimed HappyWan original. Keep this review local.
+
+Run `node --import tsx scripts/joyai/review.ts` from the repository root
+for CPU diagnostics on the two HappyWan controls, D1–D8, and any downloaded
+E clips. This uses the existing local Playwright setup, MediaPipe pose model,
+`.venv-facepass/bin/python` with NumPy and OpenCV, and the YuNet ONNX file
+under `../../assets/models/yunet`. Each run writes a fresh `review-DE-*`
+folder under experiments with a Markdown table and per-frame JSON.
+
+These two shots keep the lead in the middle. Other dancers are excluded.
+The script compares visible major joints to the source rig at the same
+frame (plain X-Bot for HappyWan and the two X-Bot variants, Jeniffer for
+clay). Check coverage alongside the median pixel error. Profile turns,
+cropping and occlusion can affect detections. Face jitter measures the
+second difference of nose and mouth landmarks in eye-relative coordinates
+over three consecutive detections. Neither jitter nor confidence reliably
+identifies distorted faces. Always review the motion and clap visually.
+
+### Enhanced X-Bot previs
+
+On a shot using `models/mixamo/X-Bot.fbx`, add `"enhancedProxy": true` and set `cast` in rig order (lead, then one entry per extra). The available looks are `emma` (red), `scarlett` (striped) and `isabella` (black and yellow). Use `yarn dev` to preview. Omit the flag for the original mannequin. The existing production files keep their original settings.
+
+To export a local RGB test with the existing X-Bot and motion assets under `../../assets`, run
+
+```sh
+yarn export:passes --mode native --character models/mixamo/X-Bot.fbx \
+  --animation animations/generated/kling-high-knees-jog-1.bvh \
+  --animation-start 1.3 --animation-speed 0.965 --in-place true \
+  --width 1280 --height 704 --fps 24 --frames 48 --camera push \
+  --camera-amount 0.2 --distance 0.75 --azimuth 20 --lens 70 \
+  --proxy-cast isabella --passes rgb
+```
+
+Remove `--proxy-cast isabella` for the matched control. For group shots pass comma-separated names and the usual `--extras` JSON. The exporter writes `rgb/rgb.mp4` and `ground-truth.json` in the printed directory. Compare joint coordinates across variants before testing a neural renderer. The procedural costume maps, waist insert, hair and static facial features in `src/characters/enhancedProxy.ts` are specific to X-Bot. They are applied after framing and grounding. Hair follows the head rigidly and there is no expression animation.
+
+### First-frame alignment (Experiment C)
+
+From this checkout, with the paired `ltx-enhanced` experiment under the media root, the original X-Bot assets and the local MediaPipe model installed, run
+
+```sh
+node --import tsx scripts/prepare-layout-stills.ts
+D=../../videos/neural-video-studio/experiments/ltx-C/s05b
+node --import tsx scripts/check-layout-still.ts "$D" "$D/layout.png" "$D/checks/geometry"
+```
+
+Preparation reads the pinned pass manifests, verifies frame zero against the archived PNG, and writes the layout, screen-ordered cast sheets, prompt and projected joints in each shot folder. It assumes the original asset paths in those manifests. Neither command calls a generation service. Replace the image argument with a candidate PNG or JPEG and use a new output prefix for each check.
+
+The JSON report measures absolute errors in layout pixels. The overlay marks the rig in cyan and confident detections in pink. For these separated, front-facing performers the checker pairs by horizontal hip position, retrying in individual crops if needed. The provisional gate needs at least 10 of 12 major joints per person, median error ≤4% and maximum ≤10% of frame height, and aspect ratio within 1%. A missing actor or insufficient coverage needs manual review. A pass only checks pose. Review identity, style, occlusion and light separately.
+
 ### Face pass (full-body shots)
 
 Full-body faces are ~35 px and smear on fast moves. Set `"facePass": true` on a full-body SCAIL shot: `shots:compile` adds a waist-up render of the same motion, and `shots:assemble` composites its face onto the full-body render (`scripts/facepass/composite.py`, aligned from the rig's ground truth, calibrated per render with the YuNet face detector). One-time setup:
