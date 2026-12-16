@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Character } from "./skinned";
 
 const palettes = {
+  maya: { skin: "#bc805b", hair: "#30201a", suit: "#20202b", shoe: "#fff8ef" },
   emma: { skin: "#e5aa88", hair: "#c79652", suit: "#cb1738", shoe: "#fff8ef" },
   isabella: { skin: "#ba7955", hair: "#24171b", suit: "#171824", shoe: "#222535" },
   scarlett: { skin: "#edb899", hair: "#8c3928", suit: "#171921", shoe: "#f7f3ed" },
@@ -27,7 +28,7 @@ function costume(role: Role) {
   c.quadraticCurveTo(0, 126, 8, 151);
   c.lineTo(12, 150);
   c.lineTo(14, 135);
-  if (role === "isabella") {
+  if (role === "isabella" || role === "maya") {
     c.lineTo(14, 124);
     c.lineTo(-14, 124);
   } else {
@@ -61,6 +62,11 @@ function costume(role: Role) {
       c.fillStyle = suit;
     }
   }
+  if (role === "maya") {
+    c.fillStyle = "#e69918";
+    c.fillRect(-24, 81, 48, 28);
+    c.fillRect(-24, 9, 48, 30);
+  }
   c.fillStyle = shoe;
   c.fillRect(-24, 0, 48, 11);
   c.fillStyle = role === "isabella" ? "#444653" : "#c2b9b1";
@@ -81,11 +87,12 @@ function headDetails(role: Role) {
     mesh.rotation.z = tilt;
     mesh.castShadow = true;
     group.add(mesh);
+    return mesh;
   }
   // Soften the angular visor and indicate the facial planes at layout scale.
   shape(skin, 0, 166.1, 5.7, 8.15, 10.1, 7.45);
   shape(skin, 0, 166.7, 12.9, 1.05, 2.4, 1.65);
-  shape("#934c49", 0, 163.6, 12.86, 2.15, 0.47, 0.38);
+  shape("#934c49", 0, 163.6, 12.86, 2.15, 0.47, 0.38).name = "lips";
   for (const side of [-1, 1]) {
     shape("#49302a", side * 3.1, 168.2, 12.33, 1.38, 0.53, 0.55);
     shape("#56342a", side * 3.1, 170.1, 12, 1.92, 0.37, 0.65, -side * 0.12);
@@ -94,7 +101,16 @@ function headDetails(role: Role) {
     shape(hair, side * 8.1, 169, 1, 2.6, 8.4, 7.5, side * 0.07);
   }
   shape(hair, 0, 172, -4.4, 10.1, 11.6, 10.1);
-  if (role === "emma") {
+  if (role === "maya") {
+    for (const side of [-1, 1]) {
+      shape(hair, side * 7.7, 155, -7, 5.7, 17, 7, side * .14);
+      for (let i = 0; i < 13; i++) {
+        const a = i * 0.21;
+        shape(i % 3 ? hair : "#513025", side * (9 + Math.sin(i*4)) * Math.sin(a),
+          165 + 14 * Math.cos(a), -4 + 3 * Math.cos(i*3), 5, 6, 6);
+      }
+    }
+  } else if (role === "emma") {
     shape(hair, 0, 181, -11, 6, 5.8, 6.2);
     shape("#fff4d8", 0, 173.6, 0, 10.56, 1.24, 12.8);
   } else {
@@ -111,7 +127,7 @@ export function dressProxy(character: Character, role: string) {
   const joints = character.root.getObjectByName("Beta_Joints");
   if (!(surface instanceof THREE.SkinnedMesh && joints instanceof THREE.SkinnedMesh))
     throw new Error("Enhanced previs requires Mixamo X-Bot");
-  if (role !== "emma" && role !== "isabella" && role !== "scarlett")
+  if (role !== "maya" && role !== "emma" && role !== "isabella" && role !== "scarlett")
     throw new Error(`Unknown enhanced performer: ${role}`);
   character.reset();
   const material = costume(role);
@@ -138,6 +154,15 @@ export function dressProxy(character: Character, role: string) {
   const spine = character.bones.spine!;
   waist.applyMatrix4(spine.matrixWorld.clone().invert().multiply(surface.matrixWorld));
   spine.add(waist);
+  if (role === "maya") {
+    const skirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(13, 24, 21, 40, 1, true).scale(1,1,0.82).translate(0,95,0),
+      new THREE.MeshStandardMaterial({ color: "#e69918", side: THREE.DoubleSide }),
+    );
+    const hips = character.bones.hips!;
+    skirt.applyMatrix4(hips.matrixWorld.clone().invert().multiply(surface.matrixWorld));
+    hips.add(skirt);
+  }
   const head = character.bones.head!;
   const details = headDetails(role);
   details.applyMatrix4(head.matrixWorld.clone().invert().multiply(surface.matrixWorld));

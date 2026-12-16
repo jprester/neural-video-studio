@@ -32,6 +32,28 @@ Hosted edits default to HappyWan on OpenRouter. The fal adapters also accept `--
 The Kling/Fal experiment sections below are historical and remain reproducible.
 
 
+### Grok Lite image-to-video
+
+Use OpenRouter by default for Grok Imagine Video 1.5 Lite. Select fal explicitly as a fallback. The provider flag takes precedence over the historical fal endpoint in the greeting plan. Each command selects one shot by its one-based position. Without a spending cap the command only previews the request locally.
+
+```sh
+PLAN=../../videos/neural-video-studio/experiments/greeting-keys-XeGpEL/shots.json
+yarn grok:lite "$PLAN" 1 --dry-run
+yarn grok:lite "$PLAN" 1 --provider fal --dry-run
+```
+
+Plans contain a `shots` array with a relative PNG `image`, `prompt` and integer `duration` in seconds (1–15). Default output is silent 720p. For an explicitly authorized generation, remove `--dry-run` and supply `--max-usd AMOUNT --env-file .env`. OpenRouter uses only `OPENROUTER_API_KEY` and checks live model pricing. The fal fallback uses only `FAL_KEY` and offline list prices. The cap covers the estimated generation cost for one shot, excluding credit purchase fees.
+
+Each attempt reserves `grok-lite/PROVIDER/shot-N` beside the plan. Check the provider and saved job ID before using the fallback after an interruption. Switching providers submits a separate paid job. There is no automatic failover.
+
+### Scarlett and Maya · local narrative previs
+
+Run `yarn dev` and open `/greeting.html` on the printed server. Play or scrub the silent 17-second edit. Open `/greeting.html?plain` for color-coded X-Bots with the same blocking. Frame 337 shows both waves. The player and exporter use the same scene, rig poses and camera for each frame. This standalone scene leaves the shot-list player unchanged.
+
+Use `node --import tsx scripts/export-greeting.ts` for the 1280×720, 24 fps MP4, numbered JPEGs and a 16-frame board. Add `--board` for a quick still review. The script rechecks the sampled frames and prints the new directory under `MEDIA_ROOT/experiments` (default media root `../../videos/neural-video-studio`). Requires FFmpeg, Playwright Chromium or local Chrome (`CHROMIUM_PATH`), and the existing Mixamo X-Bot at `ASSET_ROOT/models/mixamo/X-Bot.fbx` (default asset root `../../assets`). No provider calls.
+
+The entrance and pickup cut to Scarlett at 5 s. Her glance motivates the 10 s cut to Maya, then the 13 s two-shot catches the answering wave. Adjust blocking in `src/greeting/timeline.ts`, hand and head cues in `performer.ts`, and framing in `camera.ts`. This study approximates the room from the Scarlett footage. Finger contact, hair and cloth are simplified. Run `yarn test` to check the cuts, doorway crossing and screen positions.
+
 ### JoyAI pilot (Experiment E)
 
 From the repository root, use Node with the project's `tsx`, FFmpeg, ffprobe,
@@ -73,7 +95,7 @@ identifies distorted faces. Always review the motion and clap visually.
 
 ### Enhanced X-Bot previs
 
-On a shot using `models/mixamo/X-Bot.fbx`, add `"enhancedProxy": true` and set `cast` in rig order (lead, then one entry per extra). The available looks are `emma` (red), `scarlett` (striped) and `isabella` (black and yellow). Use `yarn dev` to preview. Omit the flag for the original mannequin. The existing production files keep their original settings.
+On a shot using `models/mixamo/X-Bot.fbx`, add `"enhancedProxy": true` and set `cast` in rig order (lead, then one entry per extra). The available looks are `emma` (red), `scarlett` (striped) `isabella` (black and yellow) and `maya` (black and mustard). Use `yarn dev` to preview. Omit the flag for the original mannequin. The existing production files keep their original settings.
 
 To export a local RGB test with the existing X-Bot and motion assets under `../../assets`, run
 
